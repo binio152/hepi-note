@@ -1,0 +1,380 @@
+/*
+ * Origami Fold — warm cream/blush workspace, purple-ink folds, angular
+ * controls and triangular composition. The fold is a decorative overlay
+ * on the note's existing paper, not a replacement for its color, texture,
+ * pin, drawing canvas or independent paper-style setting.
+ */
+:root[data-app-style="origami"] {
+  --bg:#f8f1ec;
+  --surface:#fffbf8;
+  --surface-soft:#f2e2e3;
+  --ink:#493b46;
+  --muted:#705f6d;
+  --line:#e2d1d6;
+  --line-strong:#b99bab;
+  --accent:#81538f;
+  --accent-ink:#fffaf8;
+  --accent-soft:#ead8ed;
+  --accent-strong:#643d74;
+  --danger:#a3394a;
+  --danger-bg:#fae2e6;
+  --shadow:0 3px 0 #b69bb02b,0 10px 25px #5e345a11;
+  --fold-color:#c6aed5;
+  --fold-seam:#ae91c2;
+  --fold-tint:#e3d1ed;
+  --fold-rose:#dca9b5;
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+:root[data-app-style="origami"][data-theme="dark"] {
+  --bg:#2a242c;
+  --surface:#3b303c;
+  --surface-soft:#4a3a4a;
+  --ink:#f8edf5;
+  --muted:#d4bfce;
+  --line:#5a4858;
+  --line-strong:#94768d;
+  --accent:#dab8e9;
+  --accent-ink:#37213f;
+  --accent-soft:#62476b;
+  --accent-strong:#efdafa;
+  --danger:#ffabbc;
+  --danger-bg:#633342;
+  --shadow:0 3px 0 #180f1b80,0 10px 25px #180f1d50;
+  --fold-color:#755786;
+  --fold-seam:#ac8abd;
+  --fold-tint:#5b4267;
+  --fold-rose:#946478;
+}
+:root[data-app-style="origami"] body {
+  background-image:none;
+}
+/* Geometric brand mark. The standard Hepi Note logo remains unchanged;
+   the folded square is an adjacent decorative motif, never a replacement. */
+:root[data-app-style="origami"] .brand {
+  position:relative;
+}
+:root[data-app-style="origami"] .brand strong {
+  font-weight:780;
+  letter-spacing:-.04em;
+}
+:root[data-app-style="origami"] .brand strong span {
+  font-weight:730;
+}
+:root[data-app-style="origami"] .brand strong::after {
+  content:"";
+  display:inline-block;
+  width:16px;height:16px;
+  margin-left:7px;
+  vertical-align:middle;
+  background:linear-gradient(135deg,var(--fold-rose) 0 49%,var(--fold-color) 50% 100%);
+  border:1px solid var(--fold-seam);
+  border-radius:1px;
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%);
+  transform:rotate(3deg);
+  pointer-events:none;
+}
+:root[data-app-style="origami"] .topbar {
+  background:var(--surface);
+  backdrop-filter:none;
+  border-bottom:1px solid var(--line-strong);
+}
+:root[data-app-style="origami"] .topbar::after {
+  content:"";
+  position:absolute;
+  top:0;
+  right:0;
+  width:21px;height:21px;
+  background:linear-gradient(225deg,var(--bg) 0 48%,var(--fold-seam) 49% 52%,var(--fold-color) 53%);
+  pointer-events:none;
+}
+:root[data-app-style="origami"] .search-box {
+  border-radius:24px;
+  background:var(--surface);
+  border-color:var(--line-strong);
+}
+/* Desktop paper tray. Triangular sections and selected side-tabs distinguish
+   the workspace structure without changing the note's chosen paper. */
+:root[data-app-style="origami"] .sidebar {
+  background:var(--surface);
+  border-right:1px solid var(--line-strong);
+  box-shadow:2px 0 0 color-mix(in srgb,var(--fold-seam) 14%,transparent);
+}
+:root[data-app-style="origami"] .sidebar-new {
+  position:relative;
+  border-radius:2px;
+  border:1px solid var(--accent);
+  box-shadow:2px 3px 0 color-mix(in srgb,var(--fold-seam) 36%,transparent);
+}
+:root[data-app-style="origami"] .sidebar-new::after,
+:root[data-app-style="origami"] .nav-item.selected::after {
+  content:"";
+  position:absolute;
+  right:0;top:0;
+  width:12px;height:12px;
+  pointer-events:none;
+}
+:root[data-app-style="origami"] .sidebar-new::after {
+  background:linear-gradient(45deg,color-mix(in srgb,var(--accent-ink) 35%,var(--accent)) 0 48%,var(--accent-ink) 49% 52%,var(--surface) 53%);
+}
+:root[data-app-style="origami"] .sidebar-nav {
+  gap:7px;
+}
+:root[data-app-style="origami"] .nav-item {
+  position:relative;
+  border:1px solid var(--line);
+  border-radius:2px;
+  background:color-mix(in srgb,var(--surface-soft) 30%,var(--surface));
+  gap:10px;
+}
+:root[data-app-style="origami"] .nav-item.selected {
+  background:var(--accent-soft);
+  border-color:var(--accent);
+  color:var(--accent-strong);
+}
+:root[data-app-style="origami"] .nav-item.selected::after {
+  background:linear-gradient(45deg,var(--fold-color) 0 48%,var(--fold-seam) 49% 52%,var(--surface) 53%);
+}
+:root[data-app-style="origami"] .label-nav .nav-item {
+  padding-left:17px;
+}
+:root[data-app-style="origami"] .label-nav .nav-item::before {
+  content:"";
+  position:absolute;
+  left:0;top:0;
+  width:10px;height:10px;
+  background:linear-gradient(135deg,var(--fold-color) 0 50%,transparent 51%);
+  pointer-events:none;
+}
+:root[data-app-style="origami"] .label-nav .nav-item:nth-child(3n+2)::before {
+  background:linear-gradient(135deg,var(--fold-rose) 0 50%,transparent 51%);
+}
+:root[data-app-style="origami"] .sidebar-divider {
+  border:0;
+  height:10px;
+  background:linear-gradient(135deg,transparent 0 40%,var(--line-strong) 41% 49%,transparent 50%) left center/12px 10px repeat-x;
+  opacity:.6;
+}
+:root[data-app-style="origami"] .paper-mark {
+  border:1px solid var(--fold-seam);
+  border-radius:2px;
+  background:var(--accent-soft);
+  transform:rotate(6deg);
+}
+/* A paper cut-line for non-home views and desktop titles, not a new panel. */
+:root[data-app-style="origami"] .page-heading {
+  border-bottom:1px solid var(--line);
+  padding-bottom:15px;
+}
+:root[data-app-style="origami"] .page-heading h1 {
+  font-weight:760;
+  letter-spacing:-.03em;
+}
+:root[data-app-style="origami"] .page-heading h1::after {
+  height:4px;width:52px;
+  border-radius:0;
+  background:linear-gradient(135deg,var(--fold-rose) 0 49%,var(--fold-color) 50% 100%);
+  transform:none;
+}
+:root[data-app-style="origami"] .page-count {
+  color:var(--accent-strong);
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  border-radius:2px;
+}
+/* Composer and simple geometric control accents. */
+:root[data-app-style="origami"] .composer {
+  position:relative;
+  border:1px solid var(--line-strong);
+  border-radius:3px;
+  background:var(--surface);
+  box-shadow:var(--shadow);
+}
+:root[data-app-style="origami"] .composer::before,
+:root[data-app-style="origami"] .composer::after {
+  content:"";
+  position:absolute;
+  width:14px;height:14px;
+  pointer-events:none;
+}
+:root[data-app-style="origami"] .composer::before {
+  top:-1px;right:-1px;
+  background:linear-gradient(45deg,var(--fold-color) 0 47%,var(--fold-seam) 48% 51%,var(--bg) 52%);
+}
+:root[data-app-style="origami"] .composer::after {
+  bottom:-1px;left:-1px;
+  width:10px;height:10px;
+  background:linear-gradient(45deg,var(--bg) 0 47%,var(--line-strong) 48% 51%,var(--fold-tint) 52%);
+}
+:root[data-app-style="origami"] .composer-plus {
+  border:1px solid var(--accent);
+  border-radius:3px;
+  color:var(--accent-ink);
+  background:var(--accent);
+  transform:none;
+}
+:root[data-app-style="origami"] .composer-main {
+  border-radius:2px;
+}
+:root[data-app-style="origami"] .composer-actions {
+  border-left:1px solid var(--line);
+}
+/* Actual note paper is preserved. A folded corner is drawn above the
+   existing paper surface, outside the title and pin icon's center. For torn
+   and spiral papers, their existing unique decorative edges remain visible. */
+:root[data-app-style="origami"] .notes-grid {
+  gap:17px;
+}
+:root[data-app-style="origami"] .note-card > .card-main::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  top:-1px;
+  right:-1px;
+  width:21px;height:21px;
+  background:linear-gradient(45deg,color-mix(in srgb,var(--fold-color) 73%,var(--paper-base)) 0 46%,var(--fold-seam) 47% 51%,var(--bg) 52%);
+  pointer-events:none;
+}
+:root[data-app-style="origami"] .notes-group h2::after {
+  content:"";
+  flex:1;
+  height:1px;
+  margin-left:8px;
+  background:linear-gradient(90deg,var(--fold-seam) 0 16px,var(--line) 16px 100%);
+}
+:root[data-app-style="origami"] :is(.primary-btn,.quiet-btn,.icon-btn,.text-btn,.theme-choices button) {
+  border-radius:3px;
+}
+:root[data-app-style="origami"] :is(.dialog:not(.note-editor-dialog),.auth-shell) {
+  border-radius:4px;
+  box-shadow:var(--shadow);
+}
+:root[data-app-style="origami"] .settings-section {
+  border-top:1px solid var(--line);
+}
+:root[data-app-style="origami"] .auth-illustration {
+  background:
+    linear-gradient(145deg,var(--accent-soft) 0 60%,var(--surface-soft) 60% 82%,var(--fold-tint) 82%);
+  border-right:1px solid var(--line-strong);
+}
+:root[data-app-style="origami"] .startup-paper {
+  position:relative;
+  transform:none;
+  border-radius:3px;
+}
+:root[data-app-style="origami"] .startup-paper::after {
+  content:"";
+  position:absolute;
+  top:0;right:0;
+  width:14px;height:14px;
+  background:linear-gradient(45deg,var(--fold-color) 0 49%,var(--bg) 50%);
+  pointer-events:none;
+}
+/* Clip the decorative fill, not the focusable button (keyboard outline and
+   55×55px hit target remain fully intact). */
+:root[data-app-style="origami"] .mobile-fab.primary-btn {
+  isolation:isolate;
+  background:transparent;
+  border:0;
+  border-radius:3px;
+  box-shadow:none;
+  color:var(--accent-ink);
+}
+:root[data-app-style="origami"] .mobile-fab.primary-btn::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:var(--accent);
+  clip-path:polygon(18% 0,82% 0,100% 18%,100% 82%,82% 100%,18% 100%,0 82%,0 18%);
+  pointer-events:none;
+}
+/* Settings catalogue mini-paper preview. */
+.app-style-preview[data-preview-style="origami"] {
+  --preview-bg:#f8f1ec;
+  --preview-nav:#ead8ed;
+  --preview-card:#fffbf8;
+  --preview-accent:#81538f;
+  --preview-line:#b99bab;
+  --preview-radius:1px;
+  --preview-shadow:2px 2px 0 #c6aed555;
+}
+.app-style-preview[data-preview-style="origami"]::after {
+  clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%);
+}
+.app-style-preview[data-preview-style="origami"]::before {
+  background:linear-gradient(135deg,#dca9b5 0 42%,#ead8ed 43% 75%,#c6aed5 76% 100%);
+}
+@media(max-width:760px) {
+  :root[data-app-style="origami"] .topbar::after {
+    width:13px;height:13px;
+  }
+  :root[data-app-style="origami"] .brand strong::after {
+    margin-left:5px;
+    width:13px;height:13px;
+  }
+  :root[data-app-style="origami"] .notes-grid {gap:12px}
+  :root[data-app-style="origami"] .note-card > .card-main::after {
+    width:18px;height:18px;
+  }
+  :root[data-app-style="origami"] .composer::before {
+    width:10px;height:10px;
+  }
+  :root[data-app-style="origami"] .composer::after {
+    width:8px;height:8px;
+  }
+  :root[data-app-style="origami"] .mobile-label-chip {
+    position:relative;
+    background:var(--surface);
+    border:1px solid var(--line-strong);
+    color:var(--ink);
+    border-radius:1px;
+    min-height:44px;
+  }
+  :root[data-app-style="origami"] .mobile-label-chip[aria-pressed="true"] {
+    background:var(--accent);
+    color:var(--accent-ink);
+    border-color:var(--accent);
+  }
+  :root[data-app-style="origami"] .mobile-label-chip[aria-pressed="true"]::before,
+  :root[data-app-style="origami"] .mobile-label-chip[aria-pressed="true"]::after {
+    content:"";
+    position:absolute;
+    width:8px;height:8px;
+    pointer-events:none;
+  }
+  :root[data-app-style="origami"] .mobile-label-chip[aria-pressed="true"]::before {
+    left:0;top:0;
+    background:linear-gradient(135deg,var(--surface) 0 48%,transparent 49%);
+  }
+  :root[data-app-style="origami"] .mobile-label-chip[aria-pressed="true"]::after {
+    right:0;bottom:0;
+    background:linear-gradient(135deg,transparent 0 48%,var(--surface) 49%);
+  }
+  :root[data-app-style="origami"] .mobile-label-chip:not([aria-pressed="true"])::after {
+    content:"";
+    position:absolute;
+    width:7px;height:7px;
+    top:0;right:0;
+    background:linear-gradient(45deg,var(--fold-color) 0 49%,var(--surface) 50%);
+    pointer-events:none;
+  }
+  :root[data-app-style="origami"] .mobile-label-add {
+    border:1px solid var(--line-strong);
+    border-radius:2px;
+    background:var(--surface);
+  }
+  :root[data-app-style="origami"] .mobile-label-add::after {
+    content:"";
+    position:absolute;
+    top:0;right:0;
+    width:7px;height:7px;
+    background:linear-gradient(45deg,var(--fold-color) 0 49%,var(--surface) 50%);
+    pointer-events:none;
+  }
+  :root[data-app-style="origami"] .mobile-label-add {position:relative}
+}
+@media(max-width:365px) {
+  :root[data-app-style="origami"] .brand strong::after {
+    display:none;
+  }
+}

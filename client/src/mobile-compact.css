@@ -1,0 +1,61 @@
+/* Compact mobile home. The desktop, editor and other navigation views retain
+   their original rhythm. Keep all primary controls at a 44px touch target. */
+@media(max-width:760px){
+ :root[data-app-style] .app-shell[data-mobile-labels=true]{--topbar-height:151px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .topbar{grid-template-rows:44px 44px 44px;row-gap:3px;padding-top:7px;padding-bottom:6px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .notes-main{padding-top:12px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .page-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px;margin-bottom:10px;padding:0;border:0;min-height:30px;background:none}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .page-heading>div:first-child{min-width:0;flex:1}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .page-heading .eyebrow,
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .page-heading h1::after,
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .section-subtitle{display:none}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .page-heading h1{font-size:clamp(1.12rem,5vw,1.38rem);line-height:1.25;letter-spacing:-.025em;margin:0;max-width:100%;overflow-wrap:anywhere}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .page-count{margin:0;flex:none;padding:3px 8px;font-size:.72rem;white-space:nowrap}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .composer{min-height:48px;margin:0 0 15px;padding:2px 4px;gap:5px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .composer-main{min-height:44px;padding:2px 4px;gap:8px;font-size:.85rem;line-height:1.28}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .composer-plus{width:30px;height:30px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .composer-actions{padding-left:3px;gap:0}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .composer-actions .icon-btn{width:44px;height:44px;min-height:44px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .notes-group{margin-bottom:18px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .notes-group h2{margin:0 0 7px;line-height:1.25;font-size:.73rem;min-height:17px;padding:0}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .notes-grid{gap:10px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-main{padding-top:9px;padding-bottom:4px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .paper-surface[data-pinned=true]>.card-main{padding-top:17px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-head{gap:4px;align-items:center}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-title{min-height:44px;padding:5px 0;line-height:1.3;font-size:.93rem}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-content{padding:2px 0 4px;line-height:1.46}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-footer{padding-top:2px;margin-top:3px;gap:1px;flex-wrap:nowrap;align-items:center}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-date{flex:1 1 auto;font-size:.67rem;overflow-wrap:anywhere;line-height:1.2}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-tools{flex:0 0 auto;flex-wrap:nowrap;gap:0;max-width:none}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-tools .card-edit{display:none}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-tools .icon-btn{width:44px;min-width:44px;height:44px;min-height:44px;padding:9px}
+ /* Notes still open by tapping the title, body/image or drawing preview. */
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .card-labels{margin-block:4px 6px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .date-chip{margin-block:5px}
+}
+@media(max-width:365px){
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .page-heading h1{font-size:1.12rem}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .composer-main{font-size:.8rem;gap:6px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .composer-plus{width:27px;height:27px}
+}
+@supports(padding-top:env(safe-area-inset-top)){
+ @media(display-mode:standalone) and (max-width:760px){
+  :root[data-app-style] .app-shell[data-mobile-labels=true] .topbar{padding-top:calc(7px + env(safe-area-inset-top))}
+ }
+}
+/* Reassert the mobile shell width after theme sheets and keep wide media
+   intrinsically bounded during orientation/viewport changes. */
+@media(max-width:760px){
+ :root[data-app-style] .notes-main{margin-left:0;min-width:0;max-width:100%}
+ :root[data-app-style] .note-card .card-image,:root[data-app-style] .note-card .card-drawing,:root[data-app-style] .note-card .drawing-preview{max-width:100%;min-width:0}
+}
+/* Hepi H inside the notebook-and-pen mark; palette-driven inline vector. */
+:root[data-app-style] .brand .hepi-brand-mark{width:39px;height:39px;flex:0 0 39px;display:block;overflow:visible;border-radius:10px}
+:root[data-app-style] .brand .hepi-brand-mark+span{min-width:0}
+@media(max-width:760px){:root[data-app-style] .topbar .brand .hepi-brand-mark{width:33px;height:33px;flex-basis:33px}}
+@media(max-width:365px){:root[data-app-style] .topbar .brand .hepi-brand-mark{width:29px;height:29px;flex-basis:29px}}
+/* Four final workspace choices, larger readable previews. */
+:root[data-app-style] .app-style-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+:root[data-app-style] .app-style-choices button{min-height:74px;padding:8px}
+:root[data-app-style] .app-style-choices .app-style-preview{height:49px}
+:root[data-app-style] .app-style-choices button>span:not(.app-style-preview){font-size:.85rem}

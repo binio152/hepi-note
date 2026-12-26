@@ -1,0 +1,242 @@
+/* Selected Hepi Note workspace styles; note paper styles remain independent. */
+:root[data-app-style="bento"] {
+--bg:#faf7f2; --surface:#fffefa; --surface-soft:#f1eae4;
+  --ink:#302c33; --muted:#665f69; --line:#ddd6d2; --line-strong:#a49b9f;
+  --accent:#b33f39; --accent-ink:#fff; --accent-soft:#f9ddd7; --accent-strong:#932a2c;
+  --danger:#9a243d; --danger-bg:#fbdde5;
+  --shadow:0 2px 4px #6a4d4720,0 12px 25px #71483a0d;
+  --bento-yellow:#fae9bd; --bento-blue:#dceaf1; --bento-violet:#eae1f1; --bento-coral:#f6d2ca;
+  font-family:"Segoe UI",ui-rounded,system-ui,sans-serif;
+}
+
+:root[data-app-style="bento"][data-theme="dark"] {
+--bg:#29272e; --surface:#34313a; --surface-soft:#423d48;
+  --ink:#f9eff2; --muted:#dbced9; --line:#57505f; --line-strong:#8d7e8d;
+  --accent:#ff9c91; --accent-ink:#401f23; --accent-soft:#5d3e45; --accent-strong:#ffc4b9;
+  --danger:#ffadb6; --danger-bg:#5b3442; --shadow:0 3px 7px #120e1b55,0 16px 35px #15121e38;
+  --bento-yellow:#51482e; --bento-blue:#364d60; --bento-violet:#51425e; --bento-coral:#593e45;
+}
+
+:root[data-app-style="bento"] body {
+background-image:
+    radial-gradient(circle at 0 100%,color-mix(in srgb,var(--bento-coral) 68%,transparent) 0 64px,transparent 65px),
+    radial-gradient(circle at 93% 0,color-mix(in srgb,var(--bento-yellow) 45%,transparent) 0 150px,transparent 151px),
+    radial-gradient(circle at 100% 98%,color-mix(in srgb,var(--bento-blue) 50%,transparent) 0 95px,transparent 96px);
+  background-size:auto; background-position:0 0; background-repeat:no-repeat; background-attachment:fixed;
+}
+
+:root[data-app-style="bento"] .brand strong {
+font-family:inherit; font-weight:850; letter-spacing:-.058em;
+}
+
+:root[data-app-style="bento"] .brand img {
+border-radius:11px; border-color:var(--line)
+}
+
+:root[data-app-style="bento"] .topbar {
+background:var(--surface); backdrop-filter:none; border-bottom:1px solid var(--line);
+}
+
+:root[data-app-style="bento"] .search-box {
+border-radius:28px; border-color:var(--line-strong); background:var(--surface-soft);
+}
+
+:root[data-app-style="bento"] .topbar-tools {
+background:var(--surface-soft); border-radius:17px; gap:4px;
+}
+
+:root[data-app-style="bento"] .topbar-tools .icon-btn {
+border-radius:12px
+}
+
+:root[data-app-style="bento"] .sidebar {
+background:var(--surface); border-right:1px solid var(--line);
+}
+
+:root[data-app-style="bento"] .sidebar-new {
+border-radius:16px; justify-content:center; box-shadow:none; border:0; margin-bottom:18px;
+}
+
+:root[data-app-style="bento"] .sidebar-nav {
+gap:7px
+}
+
+:root[data-app-style="bento"] .sidebar-nav:not(.label-nav) .nav-item {
+border-radius:14px; border:1px solid var(--line); background:var(--surface-soft); padding:8px 12px;
+}
+
+:root[data-app-style="bento"] .sidebar-nav:not(.label-nav) .nav-item:nth-child(1) {
+background:var(--bento-coral)
+}
+
+:root[data-app-style="bento"] .sidebar-nav:not(.label-nav) .nav-item:nth-child(2) {
+background:var(--bento-yellow)
+}
+
+:root[data-app-style="bento"] .sidebar-nav:not(.label-nav) .nav-item:nth-child(3) {
+background:var(--bento-blue)
+}
+
+:root[data-app-style="bento"] .sidebar-nav:not(.label-nav) .nav-item:nth-child(4) {
+background:var(--bento-violet)
+}
+
+:root[data-app-style="bento"] .sidebar-nav:not(.label-nav) .nav-item.selected {
+background:var(--accent); color:var(--accent-ink); border-color:var(--accent); box-shadow:none;
+}
+
+:root[data-app-style="bento"] .sidebar-nav:not(.label-nav) .nav-item:not(.selected) {
+color:var(--ink)
+}
+
+:root[data-app-style="bento"] .nav-item {
+border-radius:100px
+}
+
+:root[data-app-style="bento"] .sidebar-divider {
+border-top:1px solid var(--line); margin-block:20px 9px
+}
+
+:root[data-app-style="bento"] .paper-mark {
+background:var(--bento-yellow); border:0; border-radius:12px; transform:none
+}
+
+:root[data-app-style="bento"] .page-heading h1 {
+font-weight:820; letter-spacing:-.045em
+}
+
+:root[data-app-style="bento"] .page-heading h1::after {
+width:86px; height:10px; margin-top:10px; border:0; transform:none; border-radius:4px;
+  background:linear-gradient(90deg,var(--accent) 0 20%,transparent 20% 25%,var(--bento-yellow) 25% 45%,transparent 45% 50%,var(--bento-blue) 50% 70%,transparent 70% 75%,var(--bento-violet) 75% 100%);
+}
+
+:root[data-app-style="bento"] .page-count {
+background:var(--bento-violet); border:1px solid var(--line); border-radius:100px;color:var(--ink)
+}
+
+:root[data-app-style="bento"] .composer {
+background:var(--surface); border-radius:20px; border:1px solid var(--line-strong); box-shadow:var(--shadow);
+}
+
+:root[data-app-style="bento"] .composer-main {
+border-radius:15px; background:var(--surface-soft)
+}
+
+:root[data-app-style="bento"] .composer-plus {
+border:0;border-radius:9px;transform:none;background:var(--accent);color:var(--accent-ink)
+}
+
+:root[data-app-style="bento"] .composer-actions {
+border-left:0;padding-left:0;gap:5px
+}
+
+:root[data-app-style="bento"] .composer-actions .icon-btn {
+border-radius:12px;background:var(--bento-blue);color:var(--ink)
+}
+
+:root[data-app-style="bento"] .composer-actions .icon-btn:nth-child(2) {
+background:var(--bento-yellow)
+}
+
+:root[data-app-style="bento"] .notes-group h2 {
+width:max-content;max-width:100%;padding:7px 12px;border-radius:99px;background:var(--bento-coral);color:var(--ink);
+  text-transform:none;letter-spacing:0;font-size:.87rem;
+}
+
+:root[data-app-style="bento"] .notes-group+.notes-group h2 {
+background:var(--bento-blue)
+}
+
+:root[data-app-style="bento"] .notes-grid {
+gap:16px
+}
+
+:root[data-app-style="bento"] :is(.primary-btn,.quiet-btn,.text-btn,.icon-btn,.theme-choices button,.kind-switch button) {
+border-radius:14px
+}
+
+:root[data-app-style="bento"] :is(.dialog,.auth-shell,.startup-paper) {
+border-radius:21px;box-shadow:var(--shadow)
+}
+
+:root[data-app-style="bento"] .auth-illustration {
+background:linear-gradient(145deg,var(--bento-coral),var(--bento-yellow) 48%,var(--bento-blue) 100%);border:0;
+}
+
+:root[data-app-style="bento"] .auth-illustration h1 {
+font-weight:850
+}
+
+:root[data-app-style="bento"] .mobile-fab.primary-btn {
+border-radius:50%;box-shadow:0 3px 0 color-mix(in srgb,var(--accent-strong) 25%,transparent),0 6px 18px #321d1b25
+}
+
+.app-style-preview[data-preview-style="bento"] {
+--preview-bg:#faf7f2;--preview-nav:#f5dbd4;--preview-card:#fffefa;--preview-accent:#b33f39;--preview-line:#ba9a97;
+  --preview-radius:9px;--preview-shadow:0 2px 2px #ba9a9740;
+  background:linear-gradient(90deg,#f6d2ca 50%,#fae9bd 50%) 46% 19%/36% 13px no-repeat,
+    linear-gradient(90deg,#dceaf1 50%,#eae1f1 50%) 46% 72%/36% 13px no-repeat,var(--preview-bg);
+}
+
+.app-style-preview[data-preview-style="bento"]::before {
+border-radius:0 8px 8px 0
+}
+
+.app-style-preview[data-preview-style="bento"]::after {
+left:62%;width:30%;top:8px;height:32px
+}
+
+@media(min-width:761px) {
+:root[data-app-style="bento"] .sidebar {
+top:calc(var(--topbar-height) + 12px);bottom:12px;left:10px;width:calc(var(--nav-width) - 20px);
+    padding-inline:13px;border:1px solid var(--line);border-radius:19px;box-shadow:var(--shadow);
+}
+}
+
+@supports(padding-top:env(safe-area-inset-top)) {
+@media(display-mode:standalone) and (min-width:761px) {
+:root[data-app-style="bento"] .sidebar {
+top:calc(var(--topbar-height) + env(safe-area-inset-top) + 12px)
+}
+}
+}
+
+@media(max-width:760px) {
+:root[data-app-style="bento"] .topbar-tools {
+background:none;gap:2px
+}
+
+:root[data-app-style="bento"] .mobile-label-chip {
+border:1px solid var(--line);border-radius:100px;background:var(--surface-soft);color:var(--ink)
+}
+
+:root[data-app-style="bento"] .mobile-label-chip:nth-child(3n+2) {
+background:var(--bento-yellow)
+}
+
+:root[data-app-style="bento"] .mobile-label-chip:nth-child(3n+3) {
+background:var(--bento-blue)
+}
+
+:root[data-app-style="bento"] .mobile-label-chip[aria-pressed="true"] {
+background:var(--accent);color:var(--accent-ink);border-color:var(--accent)
+}
+
+:root[data-app-style="bento"] .mobile-label-add {
+border:1px solid var(--line);border-radius:13px;background:var(--bento-violet)
+}
+
+:root[data-app-style="bento"] .composer-actions {
+gap:2px;padding-left:0
+}
+
+:root[data-app-style="bento"] .composer-actions .icon-btn {
+border-radius:10px
+}
+}
+
+@media(max-width:365px) {
+:root[data-app-style="bento"] .brand strong {
+font-size:1.07rem
+}
+}

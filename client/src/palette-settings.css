@@ -1,0 +1,48 @@
+/* Keep the palette compact, independent from the individual paper picker. */
+.palette-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.palette-heading h3{margin:0;font-size:.88rem}
+.palette-heading>span{font-size:.77rem;color:var(--muted);text-align:right}
+.workspace-palette{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.workspace-swatch,.palette-default{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;width:44px;height:44px;padding:4px;flex:none;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:11px}
+.workspace-swatch>span{display:block;width:100%;height:100%;border-radius:8px;background:var(--swatch);border:1px solid color-mix(in srgb,#000000 22%,transparent)}
+.workspace-swatch[aria-pressed=true],.palette-default[aria-pressed=true]{outline:2px solid var(--accent-strong);outline-offset:1px;border-color:var(--accent)}
+.workspace-swatch>svg{position:absolute;right:2px;bottom:2px;background:var(--surface);border-radius:50%;padding:2px;color:var(--ink);border:1px solid var(--line-strong);width:19px;height:19px}
+.palette-default{width:auto;padding:7px 10px;font-size:.77rem;font-weight:700;white-space:nowrap}
+.palette-default[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-strong)}
+.workspace-palette-custom{margin-top:12px}
+.workspace-palette-custom>.muted{display:block;margin-bottom:6px}
+.workspace-swatch.palette-add{border-style:dashed;color:var(--accent-strong);background:var(--surface-soft)}
+.workspace-swatch.palette-add>svg{position:static;padding:0;width:23px;height:23px;background:none;border:0}
+.palette-editor{margin-top:12px;padding:12px;background:var(--surface-soft);border:1px solid var(--line-strong);border-radius:11px;min-width:0}
+.palette-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:.85rem}
+.palette-editor-heading>.icon-btn{width:44px;height:44px;min-height:44px;margin:-8px -7px -5px 0}
+.palette-value-row{display:flex;align-items:flex-end;gap:10px}
+.native-color-input{display:flex;width:60px;height:46px;flex:0 0 60px}
+.native-color-input>input{width:60px;height:46px;padding:3px;border-radius:8px;cursor:pointer}
+.hex-field{display:grid;gap:3px;flex:1;min-width:0}
+.hex-field span,.rgb-fields span{font-size:.73rem;color:var(--muted);font-weight:700}
+.hex-field input{width:100%;font-variant-numeric:tabular-nums;min-height:44px;padding:9px 10px}
+.rgb-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.rgb-fields label{display:grid;gap:3px;min-width:0}.rgb-fields input{width:100%;padding:8px;min-height:44px;font-variant-numeric:tabular-nums}
+.palette-preview{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;border:1px solid;border-radius:9px;padding:9px;font-size:.83rem;font-weight:700}
+.palette-preview>span:last-child{padding:5px 10px;border-radius:7px;white-space:nowrap;font-size:.8rem}
+.palette-editor-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px}
+.palette-editor-actions .primary-btn{min-height:44px;font-size:.85rem}
+.palette-editor-actions .text-btn{margin-right:auto;font-size:.8rem}
+/* Extra workspace decorations follow the selected seed without changing any
+   note's actual paper background, paper texture, color, pin or drawing. */
+:root[data-app-palette=custom][data-app-style=bento]{
+ --bento-coral:var(--accent-soft);
+ --bento-yellow:color-mix(in srgb,var(--surface) 59%,var(--accent-soft));
+ --bento-blue:var(--surface-soft);
+ --bento-violet:color-mix(in srgb,var(--surface-soft) 51%,var(--accent-soft));
+}
+:root[data-app-palette=custom][data-app-style=origami]{
+ --fold-color:color-mix(in srgb,var(--accent-soft) 75%,var(--accent));
+ --fold-seam:var(--line-strong);
+ --fold-tint:var(--accent-soft);
+ --fold-rose:color-mix(in srgb,var(--surface-soft) 62%,var(--accent));
+}
+:root[data-app-palette=custom][data-app-style=washi] .mobile-label-chip:nth-child(3n):not([aria-pressed=true]){background:var(--accent-soft)}
+:root[data-app-palette=custom][data-app-style=washi] .mobile-label-chip:nth-child(3n+2):not([aria-pressed=true]){background:var(--surface-soft)}
+@media(max-width:365px){.workspace-palette{gap:6px}.palette-heading{align-items:flex-start}.palette-heading>span{max-width:52%;line-height:1.3}.palette-editor{padding:9px}.rgb-fields{gap:5px}}
