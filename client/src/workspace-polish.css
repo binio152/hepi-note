@@ -54,3 +54,38 @@
    collections never get an extra control, and all matches remain searchable. */
 .notes-more{display:flex;justify-content:center;padding:12px 0 2px;overflow-anchor:none}
 .notes-more .quiet-btn{min-height:44px;max-width:100%;font-size:.87rem}
+
+/* Direct per-card ordering: persistent grip slot, no mode or page jump. */
+.note-card .card-head-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.note-card .card-head-actions .icon-btn{margin:0}
+.note-layout-toggle.icon-btn{width:44px;height:44px;min-height:44px;border:1px solid var(--line-strong);background:var(--surface);color:var(--accent-strong)}
+.note-order-handle{flex:0 0 36px;height:36px;min-height:36px;width:36px;transition:opacity .12s ease}
+@media(hover:hover) and (pointer:fine){
+ .note-order-handle{opacity:0}
+ .note-card:hover .note-order-handle,.note-card:focus-within .note-order-handle,.note-order-handle:focus-visible,.note-card[data-order-state] .note-order-handle{opacity:1}
+}
+@media(hover:none),(pointer:coarse){
+ .note-order-handle{opacity:1;flex-basis:44px;width:44px;min-height:44px;height:44px}
+}
+@media(max-width:460px){
+ .notes-grid:not(.list) .note-card:has(.note-order-handle) .card-head{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start}
+ .notes-grid:not(.list) .note-card .card-head-actions{justify-self:end}
+}
+.startup.startup-loading{gap:clamp(20px,5vw,34px);text-align:center}
+.startup.startup-loading .brand{width:auto;max-width:100%;justify-content:center;gap:clamp(12px,3vw,20px)}
+.startup.startup-loading .brand .hepi-brand-mark{width:clamp(58px,14vw,84px);height:clamp(58px,14vw,84px);flex:0 0 clamp(58px,14vw,84px)}
+.startup.startup-loading .brand strong{font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.05}
+.startup.startup-loading .brand small{display:block;font-size:clamp(.8rem,3vw,1rem)}
+.startup.startup-loading .startup-paper{width:clamp(148px,42vw,212px);height:clamp(110px,30vw,150px)}
+.startup.startup-loading .loading-ripple{width:40px;height:40px;border-width:3px}
+.startup.startup-loading>p{font-size:clamp(.95rem,3.5vw,1.15rem);margin:0}
+@media(prefers-reduced-motion:reduce){.note-order-handle{transition:none}}
+
+.label-delete-inline{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.label-delete-inline strong{font-size:.9rem;overflow-wrap:anywhere}
+.label-delete-inline small{color:var(--muted);font-size:.8rem}
+.label-delete-inline>div{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.label-delete-action{min-height:44px;border:1px solid #ad4949;border-radius:8px;background:#ad4949;color:white;font-weight:700;padding:6px 12px}
+.label-delete-action:disabled{opacity:.65}
+.active-label-delete{padding:12px;margin-bottom:12px;border:1px dashed var(--line-strong);background:var(--surface);border-radius:10px}
+.note-label-delete.icon-btn{width:44px;height:44px;min-height:44px;color:var(--muted)}

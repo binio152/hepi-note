@@ -34,8 +34,8 @@ export function useNoteReorder(enabled:boolean,onMove:(source:string,target:stri
  function pointerMove(e:ReactPointerEvent<HTMLButtonElement>){const d=ref.current;if(!d||d.pointer!==e.pointerId)return;e.preventDefault();d.x=e.clientX;d.y=e.clientY;if(!d.moved&&Math.hypot(d.x-d.startX,d.y-d.startY)<8)return;if(!d.moved){d.moved=true;setActive({source:d.source,target:null});d.frame=requestAnimationFrame(()=>scrollLoop(d))}update(d)}
  function end(e:ReactPointerEvent<HTMLButtonElement>){const d=ref.current;if(!d||d.pointer!==e.pointerId)return;e.preventDefault();d.x=e.clientX;d.y=e.clientY;if(d.moved)update(d);finish(true)}
  function grip(id:string,group:string,items:readonly string[],label:string){
-  return <button type="button" className="note-order-handle" aria-label={'Di chuyển '+label} title="Giữ và kéo tới vị trí mới" disabled={!enabled} onPointerDown={e=>start(e,id,group)} onPointerMove={pointerMove} onPointerUp={end} onPointerCancel={()=>finish(false)} onLostPointerCapture={()=>finish(false)} onClick={e=>{e.preventDefault();e.stopPropagation()}} onKeyDown={e=>{
-   if(e.key==='Escape'){finish(false);return}
+  return <button type="button" className="note-order-handle" aria-label={'Di chuyển '+label} title="Giữ và kéo trong cùng nhóm; phím mũi tên để đổi vị trí" disabled={!enabled} onPointerDown={e=>start(e,id,group)} onPointerMove={pointerMove} onPointerUp={end} onPointerCancel={()=>finish(false)} onLostPointerCapture={()=>finish(false)} onClick={e=>{e.preventDefault();e.stopPropagation()}} onKeyDown={e=>{
+   if(!enabled)return;if(e.key==='Escape'){finish(false);return}
    const at=items.indexOf(id),dir=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:e.key==='ArrowRight'||e.key==='ArrowDown'?1:0;
    if(!dir||at<0)return;e.preventDefault();const target=items[at+dir];if(target)moveRef.current(id,target);
   }}><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">{[8,16].flatMap(x=>[5,12,19].map(y=><circle key={x+'-'+y} cx={x} cy={y} r="2"/>))}</svg></button>
