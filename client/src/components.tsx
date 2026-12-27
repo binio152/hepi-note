@@ -1,5 +1,5 @@
 import {memo,useEffect,useRef,useState} from 'react';
-import type {ReactNode,FormEvent} from 'react';
+import type {ReactNode,FormEvent,PointerEvent as ReactPointerEvent} from 'react';
 import {Icon,Brand,EmptyArt,type IconName} from './icons';
 import {paperStyles,paperNames,paperColors,colorNames,formatDate,formatDay,isDue,newId,toLocalDateTime,titleOf,type Item,type Note,type NotePatch,type Label,type NoteKind} from './model';
 import {DrawingEditor,DrawingPreview} from './Drawing';
@@ -32,15 +32,15 @@ export function AuthScreen({onSubmit,error,busy}:{onSubmit:(mode:'login'|'regist
   </div>
  </section><footer className="auth-footer">Hepi Note <Icon name="spark" width="14" height="14"/> Một chút gọn gàng, mỗi ngày.</footer></main>
 }
-export const NoteCard=memo(function NoteCard({note,labels,onOpen,onEdit,onDelete,status,due,locked=false,orderGrip,orderState}:{note:Note;labels:Label[];onOpen:(id:string)=>void;onEdit:(id:string,patch:NotePatch)=>void;onDelete:(note:Note)=>void;status?:SaveState;due:boolean;locked?:boolean;orderGrip?:import("react").ReactNode;orderState?:"source"|"target"}){
+export const NoteCard=memo(function NoteCard({note,labels,onOpen,onEdit,onDelete,status,due,locked=false,orderGrip,onOrderStart,orderState}:{note:Note;labels:Label[];onOpen:(id:string)=>void;onEdit:(id:string,patch:NotePatch)=>void;onDelete:(note:Note)=>void;status?:SaveState;due:boolean;locked?:boolean;orderGrip?:import("react").ReactNode;onOrderStart?:(e:ReactPointerEvent<HTMLElement>)=>void;orderState?:"source"|"target"}){
  const assigned=labels.filter(l=>note.labels.includes(l.id));const firstImage=note.attachments[0],src=firstImage&&attachmentPath(firstImage.url);
  const open=()=>onOpen(note.id),edit=(patch:NotePatch)=>onEdit(note.id,patch);
- return <article className="note-card paper-surface" data-note-id={note.id} data-order-state={orderState} data-color={note.color} data-paper-style={note.paperStyle??"plain"} data-pinned={note.pinned||undefined} role="article" aria-label={titleOf(note)}>
-  {note.pinned&&<span className="paper-pin-decoration" aria-hidden="true"/>}
+ return <article className="note-card paper-surface" data-note-id={note.id} data-order-state={orderState} data-order-draggable={onOrderStart?true:undefined} onPointerDown={onOrderStart} onDragStart={onOrderStart?e=>e.preventDefault():undefined} onClick={e=>{if(!locked&&e.target instanceof Element&&!e.target.closest('button,a,input,select,textarea,label,[contenteditable=true]'))open()}} data-color={note.color} data-paper-style={note.paperStyle??"plain"} data-pinned={note.pinned||undefined} role="article" aria-label={titleOf(note)}>
+  {orderGrip}{note.pinned&&<span className="paper-pin-decoration" aria-hidden="true"/>}
   {src&&<button type="button" className="card-image" aria-label={'Mở '+titleOf(note)} onClick={open}><img src={src} alt={firstImage.name} loading="lazy" decoding="async"/></button>}
   <div className="card-main">
    <div className="card-head"><button type="button" className="card-title" onClick={open}>{note.title.trim()|| (note.content||note.items.length||note.drawing.length?'':'Ghi chú mới')||titleOf(note)}</button>
-   <div className="card-head-actions">{orderGrip}{!note.trashedAt&&<IconButton icon="pin" label={note.pinned?'Bỏ ghim':'Ghim'} pressed={note.pinned} disabled={locked} onClick={()=>edit({pinned:!note.pinned})} className={note.pinned?'is-pinned':''}/>}</div></div>
+   <div className="card-head-actions">{!note.trashedAt&&<IconButton icon="pin" label={note.pinned?'Bỏ ghim':'Ghim'} pressed={note.pinned} disabled={locked} onClick={()=>edit({pinned:!note.pinned})} className={'card-pin '+(note.pinned?'is-pinned':'')}/>}</div></div>
    {assigned.length>0&&<div className="card-labels">{assigned.map(l=><span key={l.id} className="label-chip">{l.name}</span>)}</div>}
    {note.kind==='drawing'&&<button type="button" className="card-drawing" aria-label="Mở bản vẽ" onClick={open}>{note.drawing.length?<DrawingPreview strokes={note.drawing}/>:<span className="card-empty-drawing"><Icon name="draw"/> Bản vẽ trống</span>}</button>}
    {note.content.trim()&&<button type="button" className="card-content" onClick={open}>{note.content}</button>}

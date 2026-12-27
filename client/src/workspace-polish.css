@@ -55,22 +55,25 @@
 .notes-more{display:flex;justify-content:center;padding:12px 0 2px;overflow-anchor:none}
 .notes-more .quiet-btn{min-height:44px;max-width:100%;font-size:.87rem}
 
-/* Direct per-card ordering: persistent grip slot, no mode or page jump. */
-.note-card .card-head-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
-.note-card .card-head-actions .icon-btn{margin:0}
-.note-layout-toggle.icon-btn{width:44px;height:44px;min-height:44px;border:1px solid var(--line-strong);background:var(--surface);color:var(--accent-strong)}
-.note-order-handle{flex:0 0 36px;height:36px;min-height:36px;width:36px;transition:opacity .12s ease}
+/* Reorder directly from the card. Keyboard handle is visually hidden until
+   focused; it never consumes layout space or overlaps routine touch targets. */
+.note-card .card-head-actions{display:flex;align-items:center;flex:0 0 auto}
+:root[data-app-style] .note-card .card-head .card-pin.icon-btn{margin:-4px -4px 0 0;width:44px;min-width:44px;height:44px;min-height:44px;padding:12px;background:transparent;border:0;box-shadow:none;color:var(--muted)}
+:root[data-app-style] .note-card .card-head .card-pin.is-pinned{color:var(--accent-strong)}
+.note-card .card-head .card-pin svg{width:18px;height:18px}
+:root[data-app-style] .page-heading .note-layout-toggle.icon-btn{width:44px;height:44px;min-height:44px;border:0;background:transparent;box-shadow:none;color:var(--accent-strong);padding:10px}
+.page-heading .note-layout-toggle svg{width:22px;height:22px}
+:root[data-app-style] .page-heading .page-count,:root[data-app-style] .app-shell[data-mobile-labels=true] .page-heading .page-count{display:block;border:0;background:transparent;box-shadow:none;border-radius:0;padding:0;margin:4px 0 0;font-size:.78rem;color:var(--muted);line-height:1.3}
+.page-heading .page-heading-actions{align-items:center;gap:4px}
+.note-card .note-order-handle{position:absolute;top:4px;left:4px;z-index:5;width:44px;height:44px;min-height:44px;clip-path:inset(50%);opacity:0;pointer-events:none;border:0}
+.note-card .note-order-handle:focus{clip-path:none;opacity:1;pointer-events:auto;outline:2px solid var(--accent-strong)}
+.note-card[data-order-draggable=true]{user-select:none;-webkit-user-select:none;touch-action:pan-y pinch-zoom}
 @media(hover:hover) and (pointer:fine){
- .note-order-handle{opacity:0}
- .note-card:hover .note-order-handle,.note-card:focus-within .note-order-handle,.note-order-handle:focus-visible,.note-card[data-order-state] .note-order-handle{opacity:1}
+ .note-card[data-order-draggable=true],.note-card[data-order-draggable=true] :is(.card-title,.card-content,.card-image,.card-drawing){cursor:grab}
+ .note-card[data-order-state=source]{cursor:grabbing}
 }
-@media(hover:none),(pointer:coarse){
- .note-order-handle{opacity:1;flex-basis:44px;width:44px;min-height:44px;height:44px}
-}
-@media(max-width:460px){
- .notes-grid:not(.list) .note-card:has(.note-order-handle) .card-head{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start}
- .notes-grid:not(.list) .note-card .card-head-actions{justify-self:end}
-}
+.note-card.note-drag-ghost{position:fixed!important;z-index:1000!important;left:0!important;top:0!important;margin:0!important;pointer-events:none!important;user-select:none;opacity:.92;box-shadow:0 12px 30px #0003!important;transition:none!important;overflow:hidden;will-change:transform}
+.note-drag-ghost *{pointer-events:none!important;animation:none!important;transition:none!important}
 .startup.startup-loading{gap:clamp(20px,5vw,34px);text-align:center}
 .startup.startup-loading .brand{width:auto;max-width:100%;justify-content:center;gap:clamp(12px,3vw,20px)}
 .startup.startup-loading .brand .hepi-brand-mark{width:clamp(58px,14vw,84px);height:clamp(58px,14vw,84px);flex:0 0 clamp(58px,14vw,84px)}
