@@ -30,7 +30,7 @@ export type Note={
 };
 export type NotePatch=Partial<Pick<Note,'title'|'content'|'kind'|'items'|'drawing'|'labels'|'color'|'paperStyle'|'pinned'|'archived'|'trashedAt'|'remindAt'>>;
 export type NoteInput=Pick<Note,'title'|'content'|'kind'|'items'|'drawing'|'labels'|'color'|'paperStyle'|'pinned'|'remindAt'>;
-export type NotePayload={notes:Note[];labels:Label[]};
+export type NotePayload={notes:Note[];labels:Label[];order?:string[]};
 export const emptyNote=(kind:NoteKind='text'):NoteInput=>({title:'',content:'',kind,items:[],drawing:[],labels:[],color:'default',paperStyle:'plain',pinned:false,remindAt:null});
 export type NoteView='notes'|'reminders'|'archive'|'trash'|{label:string};
 export const fold=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/đ/gi,'d').toLowerCase().trim();
@@ -50,8 +50,10 @@ export function makeNoteSearch(labels:Label[]):NoteSearch{
   return value;
  };
 }
-export function visibleNotes(notes:Note[],view:NoteView,query:string,labels:Label[],search:NoteSearch=makeNoteSearch(labels)){
- const q=fold(query);
+export function visibleNotes(notes:Note[],view:NoteView,query:string,labels:Label[],search:NoteSearch=makeNoteSearch(labels),order:readonly string[]=[]){
+ const q=fold(query),rank=new Map(order.map((id,i)=>[id,i]));
+ const manual=view==='notes'||typeof view==='object';
+ const compareManual=(a:Note,b:Note)=>{if(!manual||!rank.size)return 0;const ar=rank.get(a.id),br=rank.get(b.id);return ar===undefined?(br===undefined?0:-1):br===undefined?1:ar-br};
  return notes.filter(note=>{
   if(view==='trash'? !note.trashedAt : !!note.trashedAt)return false;
   if(view==='archive'? !note.archived : view!=='trash'&&note.archived)return false;
@@ -59,7 +61,7 @@ export function visibleNotes(notes:Note[],view:NoteView,query:string,labels:Labe
   if(typeof view==='object'&&!note.labels.includes(view.label))return false;
   if(!q)return true;
   return search(note).includes(q);
- }).sort((a,b)=>(view==='notes'||typeof view==='object'?Number(b.pinned)-Number(a.pinned):0)|| (view==='reminders'?(a.remindAt??'').localeCompare(b.remindAt??''):b.updatedAt.localeCompare(a.updatedAt)) || a.id.localeCompare(b.id));
+ }).sort((a,b)=>(view==='notes'||typeof view==='object'?Number(b.pinned)-Number(a.pinned):0)|| compareManual(a,b)|| (view==='reminders'?(a.remindAt??'').localeCompare(b.remindAt??''):b.updatedAt.localeCompare(a.updatedAt)) || a.id.localeCompare(b.id));
 }
 const dateFormatter=new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium',timeStyle:'short'});
 const dayFormatter=new Intl.DateTimeFormat('vi-VN',{day:'numeric',month:'short'});
@@ -69,3 +71,12 @@ export const toLocalDateTime=(value:string|null)=>{if(!value)return '';const dat
 export const newId=()=>crypto.randomUUID();
 export const isDue=(note:Note,now=Date.now())=>!!note.remindAt&&Date.parse(note.remindAt)<=now;
 export const titleOf=(note:Pick<Note,'title'|'content'|'items'|'kind'>)=>note.title.trim()||note.content.trim().split('\n')[0]||note.items.find(i=>i.text.trim())?.text|| (note.kind==='drawing'?'Bản vẽ':'Ghi chú không tên');
+
+export function moveNoteOrder(notes:readonly Note[],order:readonly string[],sourceId:string,targetId:string):string[]|null{
+ const active=notes.filter(n=>!n.archived&&!n.trashedAt).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));
+ const known=new Map(active.map(n=>[n.id,n])),source=known.get(sourceId),target=known.get(targetId);
+ if(!source||!target||sourceId===targetId||source.pinned!==target.pinned)return null;
+ const existing=[...new Set(order.filter(id=>known.has(id)))],ranked=new Set(existing);
+ const next=[...active.map(n=>n.id).filter(id=>!ranked.has(id)),...existing],from=next.indexOf(sourceId),to=next.indexOf(targetId);
+ next.splice(from,1);next.splice(to,0,sourceId);return next;
+}

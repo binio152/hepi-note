@@ -53,6 +53,7 @@ export async function createApp({connection,config,storage,now=()=>new Date(),st
  api.use(express.json({limit:"4mb"}));
  api.use("/push",push.router);
  api.get("/notes",notes.list);
+ api.post("/notes/order",notes.reorder);
  api.post("/notes",notes.create);
  api.patch("/notes/:id",notes.patch);
  api.delete("/notes/:id",notes.erase);

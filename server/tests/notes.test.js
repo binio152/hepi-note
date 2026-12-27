@@ -105,6 +105,17 @@ test("Hepi Note full API: real Mongo, owner isolation, private cloud mock, revis
   await expectReq(patch(a,"/notes/"+drawing.id,{drawing:[{...stroke,opacity:0}]}),400);
   await expectReq(patch(a,"/notes/"+drawing.id,{drawing:[{...stroke,color:"url(evil)"}]}),400);
   await expectReq(patch(a,"/notes/"+drawing.id,{drawing:[{...stroke,points:[{x:1.1,y:.5}]}]}),400);
+  // Drag reorder uses a per-user layout order and preserves note content/revision.
+  const beforeOrder=(await load(a)).notes.filter(n=>!n.archived&&!n.trashedAt).map(n=>n.id);
+  const rearranged=await expectReq(post(a,"/notes/order",{sourceId:drawing.id,targetId:list.id}));
+  assert.equal(rearranged.body.order.indexOf(drawing.id),beforeOrder.indexOf(list.id));
+  assert.deepEqual((await load(a)).order,rearranged.body.order);
+  const unchanged=(await load(a)).notes.find(x=>x.id===drawing.id);
+  assert.equal(unchanged.revision,drawing.revision);assert.equal(unchanged.updatedAt,drawing.updatedAt);
+  await expectReq(post(b,"/notes/order",{sourceId:drawing.id,targetId:list.id}),404);
+  await expectReq(post(a,"/notes/order",{sourceId:drawing.id,targetId:n.id}),400);
+  await expectReq(post(a,"/notes/order",{sourceId:drawing.id,targetId:drawing.id}),400);
+  assert.equal((await load(b)).order,undefined);
   // Archive/trash/restore without losing note; permanent delete not active.
   list=(await expectReq(patch(a,"/notes/"+list.id,{archived:true,expectedRevision:list.revision}))).body.note;
   assert(list.archived);

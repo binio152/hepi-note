@@ -5,11 +5,12 @@ import {NoteStore} from './note-store';
 import {Brand,Icon,EmptyArt,type IconName} from './icons';
 import {AuthScreen,NoteCard,NoteEditor,Dialog,IconButton,LabelsDialog} from './components';
 import {compressImage} from './images';
+import {useNoteReorder} from './note-reorder';
 import {getPushStatus,enablePush,disablePush,disablePushOnLogout,type PushStatus} from './push-client';
 import {PaletteSettings} from './PaletteSettings';
 import {paletteTokens,paletteTokenNames} from './palette';
 import {defaultPalette,validatePalettePreference,paletteSeed,type PalettePreference} from './palette-preference';
-import {emptyNote,visibleNotes,makeNoteSearch,isDue,titleOf,type User,type NoteKind,type NoteView,type Note,type NotePatch,type NotePayload} from './model';
+import {emptyNote,visibleNotes,makeNoteSearch,isDue,titleOf,moveNoteOrder,type User,type NoteKind,type NoteView,type Note,type NotePatch,type NotePayload} from './model';
 import './style.css';
 import './app-themes.css';
 import './app-themes-bento.css';
@@ -36,7 +37,8 @@ const CARD_PAGE=60;
 function App(){
  const [user,setUser]=useState<User|null>(null),[checking,setChecking]=useState(true),[sessionError,setSessionError]=useState(''),[authBusy,setAuthBusy]=useState(false),[authError,setAuthError]=useState('');
  const snapshot=useSyncExternalStore(store.subscribe,store.getSnapshot,store.getSnapshot);
- const {notes,labels,status}=snapshot;
+ const {notes,labels,status,order}=snapshot;
+ const [orderMode,setOrderMode]=useState(false),[orderBusy,setOrderBusy]=useState(false);const orderingRef=useRef(false);
  const [view,setView]=useState<NoteView>('notes'),[query,setQuery]=useState(''),[editorId,setEditorId]=useState<string|null>(null),[drawer,setDrawer]=useState(false),[settings,setSettings]=useState(false),[labelDialog,setLabelDialog]=useState(false);
  const deferredQuery=useDeferredValue(query);
  const [cardWindow,setCardWindow]=useState({key:'',pinned:CARD_PAGE,rest:CARD_PAGE});
@@ -203,7 +205,7 @@ function App(){
  const editor=notes.find(n=>n.id===editorId);
  // User-facing search runs only when its relevant inputs change.
  const searchIndex=useMemo(()=>makeNoteSearch(labels),[labels]);
- const visible=useMemo(()=>visibleNotes(notes,view,deferredQuery,labels,searchIndex),[notes,view,deferredQuery,labels,searchIndex]);
+ const visible=useMemo(()=>visibleNotes(notes,view,deferredQuery,labels,searchIndex,order),[notes,view,deferredQuery,labels,searchIndex,order]);
  const {pinned,rest}=useMemo(()=>{
   const pinned:Note[]=[],rest:Note[]=[];
   for(const note of visible)(note.pinned&&!note.archived&&!note.trashedAt?pinned:rest).push(note);
@@ -227,7 +229,20 @@ function App(){
  const title=typeof view==='object'?activeLabel?.name??'Nhãn':{notes:'Ghi chú của mình',reminders:'Nhắc việc',archive:'Đã lưu trữ',trash:'Thùng rác'}[view];
  const errors=Object.entries(status).filter(([,s])=>s.state==='error'||s.state==='conflict');
  useEffect(()=>{if(typeof view==='object'&&!labels.some(l=>l.id===view.label)&&!loading)setView('notes')},[labels,view,loading]);
- const renderCard=(note:Note)=><NoteCard key={note.id} note={note} labels={labels} status={status[note.id]?.state} locked={attachmentBusy===note.id} due={isDue(note,now)} onOpen={setEditorId} onEdit={editCard} onDelete={permanentDelete}/>;
+ const canReorder=(view==='notes'||typeof view==='object')&&!query&&!loading&&!editorId&&!drawer&&(pinned.length>1||rest.length>1);
+ const moveCard=async(sourceId:string,targetId:string)=>{
+  if(orderingRef.current||!canReorder)return;
+  const next=moveNoteOrder(store.getSnapshot().notes,store.getSnapshot().order,sourceId,targetId);if(!next)return;
+  const previous=store.getSnapshot().order,gen=generation.current;
+  orderingRef.current=true;setOrderBusy(true);setGlobalError('');store.setOrder(next);
+  try{const result=await noteApi.reorder(sourceId,targetId);if(gen===generation.current){if(!Array.isArray(result.order))throw Error('Không nhận được thứ tự từ máy chủ.');store.setOrder(result.order);flash('Đã lưu thứ tự ghi chú')}}
+  catch(error){if(gen===generation.current){store.setOrder(previous);setGlobalError('Chưa lưu được thứ tự. '+errorText(error))}}
+  finally{orderingRef.current=false;if(gen===generation.current)setOrderBusy(false)}
+ };
+ const drag=useNoteReorder(canReorder&&orderMode&&!orderBusy,(source,target)=>void moveCard(source,target));
+ useEffect(()=>{if(!canReorder)setOrderMode(false)},[canReorder]);
+ const pinnedIds=pinned.slice(0,pinnedLimit).map(n=>n.id),restIds=rest.slice(0,restLimit).map(n=>n.id);
+ const renderCard=(note:Note)=><NoteCard key={note.id} note={note} labels={labels} status={status[note.id]?.state} locked={attachmentBusy===note.id} due={isDue(note,now)} onOpen={setEditorId} onEdit={editCard} onDelete={permanentDelete} orderGrip={orderMode&&canReorder?drag.grip(note.id,note.pinned?'pinned':'rest',note.pinned?pinnedIds:restIds,titleOf(note)):undefined} orderState={drag.active?.source===note.id?'source':drag.active?.target===note.id?'target':undefined}/>;
  if(checking)return <main className="startup"><Brand/><div className="startup-paper"><span className="loading-ripple"/></div><p className="muted">Đang mở sổ tay…</p></main>;
  if(sessionError)return <main className="startup"><Brand/><p role="alert" className="error-message">{sessionError}</p><button type="button" className="primary-btn" onClick={()=>void checkSession()}><Icon name="refresh"/> Thử lại</button></main>;
  if(!user)return <AuthScreen busy={authBusy} error={authError} onSubmit={authenticate}/>;
@@ -252,13 +267,14 @@ function App(){
    <div className="sidebar-bottom"><span className="paper-mark"><Icon name="spark"/></span><span>Ghi lại.<br/><em>Nhẹ nhàng thôi.</em></span><button className="icon-btn" type="button" aria-label="Cài đặt" onClick={()=>{setDrawer(false);setSettings(true)}}><Icon name="settings"/></button></div>
   </aside>
   <main id="notes-main" className="notes-main" tabIndex={-1} aria-busy={loading||query!==deferredQuery}>
-   <section className="page-heading"><div><h1>{title}</h1>{(query||view==='trash'||view==='reminders'||view==='archive')&&<p className="section-subtitle">{query?'Kết quả tìm kiếm':view==='trash'?'Bạn có thể khôi phục hoặc xóa vĩnh viễn.':view==='reminders'?'Những ghi chú có thời gian nhắc.':'Ghi chú được cất gọn, luôn có thể mở lại.'}</p>}</div>{!(loading&&!notes.length)&&!(loadFailed&&!notes.length)&&<div className="page-count">{visible.length} ghi chú</div>}</section>
+   <section className="page-heading"><div><h1>{title}</h1>{(query||view==='trash'||view==='reminders'||view==='archive')&&<p className="section-subtitle">{query?'Kết quả tìm kiếm':view==='trash'?'Bạn có thể khôi phục hoặc xóa vĩnh viễn.':view==='reminders'?'Những ghi chú có thời gian nhắc.':'Ghi chú được cất gọn, luôn có thể mở lại.'}</p>}</div>{!(loading&&!notes.length)&&!(loadFailed&&!notes.length)&&<div className="page-heading-actions">{canReorder&&<button type="button" className="quiet-btn order-mode-toggle" aria-pressed={orderMode} disabled={orderBusy} onClick={()=>{drag.cancel();setOrderMode(x=>!x)}}>{orderBusy?'Đang lưu…':orderMode?'Xong':'Sắp xếp'}</button>}<div className="page-count">{visible.length} ghi chú</div></div>}</section>
+   {orderMode&&canReorder&&<p className="note-order-hint" role="status">Giữ nút kéo và thả vào ô được tô viền. Chỉ đổi vị trí trong cùng nhóm.</p>}
    {globalError&&<div role="alert" className="global-error"><Icon name="alert"/><span>{globalError}</span><IconButton icon="close" label="Đóng thông báo lỗi" onClick={()=>setGlobalError('')}/></div>}
    {errors.length>0&&<div className="global-error" role="alert"><Icon name="alert"/><div><strong>{errors.length} ghi chú chưa được lưu</strong><p>Bản nháp vẫn được giữ. Mở ghi chú để xử lý.</p><div className="error-notes">{errors.map(([id])=><button type="button" className="quiet-btn" key={id} onClick={()=>setEditorId(id)}>{titleOf(notes.find(n=>n.id===id)!)}</button>)}</div></div></div>}
    {loading&&!notes.length?<div className="notes-loading" role="status"><span>Đang tải ghi chú…</span><div className={'notes-grid '+layout} aria-hidden="true">{[0,1,2].map(i=><div className="note-skeleton" key={i}><div/><span/><span/></div>)}</div></div>:loadFailed&&!notes.length?<div className="empty-state load-recovery"><Icon name="alert" width="34" height="34"/><h2>Chưa tải được ghi chú</h2><button type="button" className="primary-btn" onClick={()=>void refresh()}><Icon name="refresh"/> Thử lại</button></div>:<>
     {(view==='notes'||typeof view==='object')&&!query&&<section className="composer" aria-label="Tạo ghi chú"><button type="button" className="composer-main" disabled={creating||loading} onClick={()=>void create()}><span className="composer-plus"><Icon name="plus"/></span><span>{creating?'Đang tạo ghi chú…':'Ghi lại một điều gì đó…'}</span></button><div className="composer-actions">{(['checklist','drawing'] as const).map(kind=><IconButton key={kind} icon={chosenKind[kind].icon} label={'Tạo '+chosenKind[kind].name.toLowerCase()} disabled={creating||loading} onClick={()=>void create(kind)}/>)}</div></section>}
-    {pinned.length>0&&<section className="notes-group"><h2><Icon name="pin" width="17" height="17"/> Đã ghim</h2><div className={'notes-grid '+layout}>{pinned.slice(0,pinnedLimit).map(renderCard)}</div>{pinned.length>pinnedLimit&&<div className="notes-more"><button type="button" className="quiet-btn" onClick={e=>moreCards('pinned',pinned,pinnedLimit,e.detail===0)}>Xem thêm {Math.min(CARD_PAGE,pinned.length-pinnedLimit)} ghi chú</button></div>}</section>}
-    {rest.length>0&&<section className="notes-group">{pinned.length>0&&<h2>Ghi chú khác</h2>}<div className={'notes-grid '+layout}>{rest.slice(0,restLimit).map(renderCard)}</div>{rest.length>restLimit&&<div className="notes-more"><button type="button" className="quiet-btn" onClick={e=>moreCards('rest',rest,restLimit,e.detail===0)}>Xem thêm {Math.min(CARD_PAGE,rest.length-restLimit)} ghi chú</button></div>}</section>}
+    {pinned.length>0&&<section className="notes-group"><h2><Icon name="pin" width="17" height="17"/> Đã ghim</h2><div className={'notes-grid '+layout} data-order-group="pinned">{pinned.slice(0,pinnedLimit).map(renderCard)}</div>{pinned.length>pinnedLimit&&<div className="notes-more"><button type="button" className="quiet-btn" onClick={e=>moreCards('pinned',pinned,pinnedLimit,e.detail===0)}>Xem thêm {Math.min(CARD_PAGE,pinned.length-pinnedLimit)} ghi chú</button></div>}</section>}
+    {rest.length>0&&<section className="notes-group">{pinned.length>0&&<h2>Ghi chú khác</h2>}<div className={'notes-grid '+layout} data-order-group="rest">{rest.slice(0,restLimit).map(renderCard)}</div>{rest.length>restLimit&&<div className="notes-more"><button type="button" className="quiet-btn" onClick={e=>moreCards('rest',rest,restLimit,e.detail===0)}>Xem thêm {Math.min(CARD_PAGE,rest.length-restLimit)} ghi chú</button></div>}</section>}
     {!visible.length&&<div className="empty-state"><EmptyArt/><h2>{query?'Chưa tìm thấy ghi chú':view==='notes'?'Trang giấy đầu tiên của bạn':view==='reminders'?'Chưa có lịch nhắc':view==='archive'?'Chưa có ghi chú lưu trữ':view==='trash'?'Thùng rác đang trống':'Chưa có ghi chú trong nhãn này'}</h2><p>{query?'Hãy thử tìm với từ khóa khác.':view==='notes'?'Bắt đầu từ một ý tưởng rất nhỏ.':view==='reminders'?'Đặt thời gian nhắc trong một ghi chú.':view==='trash'?'Các ghi chú bạn bỏ sẽ ở đây.':view==='archive'?'Những ghi chú lưu trữ sẽ xuất hiện ở đây.':'Tạo ghi chú hoặc gắn nhãn cho ghi chú đã có.'}</p>{(view==='notes'||typeof view==='object')&&!query&&<button type="button" className="quiet-btn" disabled={creating} onClick={()=>void create()}><Icon name="plus"/> Tạo ghi chú</button>}</div>}
    </>}
   </main>

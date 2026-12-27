@@ -2,14 +2,15 @@ import {ApiError,type NoteApi} from './api.ts';
 import type {Note,NotePatch,Label,NotePayload} from './model.ts';
 export type SaveState='saving'|'error'|'conflict'|'idle';
 type Entry={base:Note;pending:NotePatch;active?:NotePatch;view?:{base:Note;pending:NotePatch;active?:NotePatch;note:Note};state:SaveState;timer?:ReturnType<typeof setTimeout>;flight?:Promise<boolean>;paused:boolean;error?:string};
-export type NoteSnapshot={notes:Note[];labels:Label[];status:Record<string,{state:SaveState;error?:string}>;unsaved:boolean};
+export type NoteSnapshot={notes:Note[];labels:Label[];order:string[];status:Record<string,{state:SaveState;error?:string}>;unsaved:boolean};
 const dirty=(p:NotePatch)=>Object.keys(p).length>0;
 export class NoteStore{
  private entries=new Map<string,Entry>();
  private labels:Label[]=[];
+ private order:string[]=[];
  private listeners=new Set<()=>void>();
  private generation=0;
- private snapshot:NoteSnapshot={notes:[],labels:[],status:{},unsaved:false};
+ private snapshot:NoteSnapshot={notes:[],labels:[],order:[],status:{},unsaved:false};
  private transport:NoteApi;private delay:number;
  constructor(transport:NoteApi,delay=550){this.transport=transport;this.delay=delay}
  subscribe=(listener:()=>void)=>{this.listeners.add(listener);return()=>{this.listeners.delete(listener)}};
@@ -34,14 +35,14 @@ export class NoteStore{
    else{status[id]={state:e.state,error:e.error};unchangedStatus=false}
    if(e.active||dirty(e.pending))unsaved=true;
   }
-  if(unchangedNotes&&unchangedStatus&&previous.labels===this.labels&&previous.unsaved===unsaved)return;
-  this.snapshot={notes:unchangedNotes?previous.notes:notes,labels:this.labels,status:unchangedStatus?previous.status:status,unsaved};
+  if(unchangedNotes&&unchangedStatus&&previous.labels===this.labels&&previous.order===this.order&&previous.unsaved===unsaved)return;
+  this.snapshot={notes:unchangedNotes?previous.notes:notes,labels:this.labels,order:this.order,status:unchangedStatus?previous.status:status,unsaved};
   this.listeners.forEach(fn=>fn());
  }
  reset(payload:NotePayload={notes:[],labels:[]}){
   this.generation++;
   for(const e of this.entries.values())if(e.timer)clearTimeout(e.timer);
-  this.entries.clear();this.labels=payload.labels;
+  this.entries.clear();this.labels=payload.labels;this.order=payload.order??[];
   for(const note of payload.notes)this.entries.set(note.id,{base:note,pending:{},state:'idle',paused:false});
   this.emit();
  }
@@ -49,6 +50,7 @@ export class NoteStore{
  add(note:Note){const entry=this.entries.get(note.id);if(entry){if(note.revision>=entry.base.revision)entry.base=note}else this.entries.set(note.id,{base:note,pending:{},state:'idle',paused:false});this.emit()}
  remove(id:string){const e=this.entries.get(id);if(e?.timer)clearTimeout(e.timer);this.entries.delete(id);this.emit()}
  setLabels(labels:Label[]){this.labels=[...labels];this.emit()}
+ setOrder(order:string[]){this.order=[...order];this.emit()}
  /** Receive authoritative server state without overwriting any unsubmitted edits. */
  reconcile(payload:NotePayload){
   const incoming=new Map(payload.notes.map(n=>[n.id,n]));
@@ -61,7 +63,7 @@ export class NoteStore{
    else if(!e.flight){e.state='error';e.paused=true;e.error='Ghi chú không còn trên máy chủ. Sao chép nội dung trước khi rời trang.';}
   }
   for(const n of incoming.values())this.entries.set(n.id,{base:n,pending:{},state:'idle',paused:false});
-  this.labels=payload.labels;this.emit();
+  this.labels=payload.labels;this.order=payload.order??[];this.emit();
  }
  edit(id:string,patch:NotePatch,immediate=false){
   const e=this.entries.get(id);if(!e)return;
@@ -120,7 +122,7 @@ export class NoteStore{
     const payload=await this.transport.load();if(this.generation!==generation||this.entries.get(id)!==e)return false;
     const latest=payload.notes.find(n=>n.id===id);
     if(!latest){e.error='Ghi chú đã bị xóa từ nơi khác. Nội dung của bạn vẫn còn trên màn hình.';this.emit();return false}
-    e.base=latest;this.labels=payload.labels;
+    e.base=latest;this.labels=payload.labels;this.order=payload.order??[];
     if(choice==='server'){e.pending={};e.error=undefined;e.paused=false;e.state='idle';this.emit();return true}
    }catch(error){if(this.generation===generation){e.error=error instanceof Error?error.message:'Không tải được phiên bản mới.';this.emit()}return false}
   }

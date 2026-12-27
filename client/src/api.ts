@@ -23,6 +23,7 @@ export async function api<T>(path:string,options:RequestInit={}):Promise<T>{
 const body=(value:unknown)=>JSON.stringify(value);
 const part=encodeURIComponent;
 export const noteApi={
+ reorder:(sourceId:string,targetId:string)=>api<{order:string[]}>('/notes/order',{method:'POST',body:JSON.stringify({sourceId,targetId})}),
  me:()=>api<{user:User|null}>('/auth/me'),
  auth:(mode:'register'|'login',username:string,password:string)=>api<{user:User}>('/auth/'+mode,{method:'POST',body:body({username,password})}),
  logout:()=>api<void>('/auth/logout',{method:'POST'}),

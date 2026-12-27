@@ -145,3 +145,16 @@
  .app-shell[data-mobile-labels=true] .section-subtitle{display:none}
  .app-shell[data-mobile-labels=true] .page-heading .eyebrow{margin-bottom:6px}
 }
+
+/* Stable-slot card reorder: no absolute positioning and no overlapping cards. */
+.page-heading-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.order-mode-toggle{font-size:.78rem;min-height:44px;padding:4px 8px;white-space:nowrap}
+.order-mode-toggle[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-strong)}
+.note-order-hint{margin:0 0 12px;color:var(--muted);font-size:.82rem;line-height:1.45}
+.note-order-handle{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;border:1px dashed var(--card-line);border-radius:9px;background:color-mix(in srgb,var(--card-bg) 84%,var(--accent-soft));color:var(--accent-strong);touch-action:none;user-select:none;cursor:grab}
+.note-order-handle:active{cursor:grabbing}
+.note-order-handle:disabled{opacity:.45;cursor:wait}
+.note-card[data-order-state=source]{opacity:.52;transform:none!important}
+.note-card[data-order-state=target]{outline:3px dashed var(--accent-strong);outline-offset:-3px;box-shadow:0 3px 0 var(--accent-strong);transform:none!important}
+@media(max-width:420px){.page-heading-actions{gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:52%;flex-shrink:1;min-width:0}.order-mode-toggle{min-height:44px;font-size:.75rem}.page-heading>div:first-child{min-width:0}.page-heading-actions .page-count{font-size:.72rem}}
+@media(prefers-reduced-motion:reduce){.note-card[data-order-state]{transition:none}}

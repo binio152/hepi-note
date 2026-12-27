@@ -4,7 +4,7 @@ const objectId=Schema.Types.ObjectId;
 const opts={versionKey:false};
 export function createModels(connection){
  const model=(name,schema)=>connection.models[name]??connection.model(name,schema);
- const userSchema=new Schema({username:{type:String,required:true},usernameKey:{type:String,required:true,unique:true},salt:{type:String,required:true,select:false},passwordHash:{type:String,required:true,select:false},usageRevision:{type:Number,default:0},createdAt:{type:Date,required:true}}, {...opts,collection:"hepi_note_users"});
+ const userSchema=new Schema({username:{type:String,required:true},usernameKey:{type:String,required:true,unique:true},salt:{type:String,required:true,select:false},passwordHash:{type:String,required:true,select:false},usageRevision:{type:Number,default:0},noteOrder:{type:[String],default:[]},createdAt:{type:Date,required:true}}, {...opts,collection:"hepi_note_users"});
  const sessionSchema=new Schema({tokenHash:{type:String,required:true,unique:true},ownerId:{type:objectId,required:true,index:true},createdAt:{type:Date,required:true},expiresAt:{type:Date,required:true}}, {...opts,collection:"hepi_note_sessions"});
  sessionSchema.index({expiresAt:1},{expireAfterSeconds:0});
  const pointSchema=new Schema({x:{type:Number,required:true},y:{type:Number,required:true}},{_id:false});

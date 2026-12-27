@@ -36,7 +36,10 @@ export function createNotes(models,connection,images,now=()=>new Date()){
  async function readSnapshot(ownerId){
   return transaction(connection,async session=>{
    const {notes,labels}=await readRaw(ownerId,session);
-   return {notes:notes.map(noteDto),labels:labels.map(labelDto)};
+   const user=await models.User.findById(ownerId).select({noteOrder:1}).session(session).lean();
+   const existing=new Set(notes.map(n=>idString(n._id)));
+   const order=[...new Set((user?.noteOrder??[]).filter(id=>existing.has(id)))];
+   return {notes:notes.map(noteDto),labels:labels.map(labelDto),...(order.length?{order}:{})};
   });
  }
  async function updateNote(ownerId,note,patch,session,extra={}){
@@ -46,6 +49,31 @@ export function createNotes(models,connection,images,now=()=>new Date()){
   if(!changed)conflict();return changed;
  }
  async function list(req,res){res.json(await readSnapshot(ownerOf(req)))}
+ /** Move one owned note to another card's grid position. No note content,
+  * timestamps, revision or pinned state are changed by layout operations. */
+ async function reorder(req,res){
+  const ownerId=ownerOf(req),body=keys(object(req.body),["sourceId","targetId"]);
+  if(!validId(body.sourceId)||!validId(body.targetId)||body.sourceId.toLowerCase()===body.targetId.toLowerCase())invalid("Vị trí ghi chú không hợp lệ.");
+  const sourceId=body.sourceId.toLowerCase(),targetId=body.targetId.toLowerCase();
+  const order=await transaction(connection,async session=>{
+   await lockOwner(ownerId,session);
+   const rows=await models.Note.find({ownerId,archived:false,trashedAt:null}).select({_id:1,pinned:1}).sort({updatedAt:-1,_id:1}).session(session).lean();
+   const known=new Map(rows.map(n=>[idString(n._id),n]));
+   const source=known.get(sourceId),target=known.get(targetId);
+   if(!source||!target)notFound("Không tìm thấy ghi chú để sắp xếp.");
+   if(source.pinned!==target.pinned)invalid("Chỉ sắp xếp trong cùng nhóm ghim hoặc ghi chú khác.");
+   const user=await models.User.findById(ownerId).select({noteOrder:1}).session(session).lean();
+   const existing=[...new Set((user?.noteOrder??[]).filter(id=>known.has(id)))],ranked=new Set(existing);
+   const next=[...rows.map(n=>idString(n._id)).filter(id=>!ranked.has(id)),...existing];
+   const from=next.indexOf(sourceId),to=next.indexOf(targetId);
+   if(from<0||to<0)invalid("Vị trí ghi chú không còn hợp lệ.");
+   next.splice(from,1);next.splice(to,0,sourceId);
+   await models.User.updateOne({_id:ownerId},{$set:{noteOrder:next}},{session});
+   return next;
+  });
+  res.json({order});
+ }
+
  async function create(req,res){
   const ownerId=ownerOf(req),{patch}=notePatch(req.body,{create:true});
   const note=await transaction(connection,async session=>{
@@ -156,5 +184,5 @@ export function createNotes(models,connection,images,now=()=>new Date()){
     "Content-Disposition":"inline; filename*=UTF-8''"+filename,"X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; sandbox"});
   res.send(bytes);
  }
- return {list,create,patch,erase,createLabel,renameLabel,deleteLabel,attach,removeAttachment,attachment,readSnapshot,readRaw,lockOwner,requireLabels};
+ return {list,reorder,create,patch,erase,createLabel,renameLabel,deleteLabel,attach,removeAttachment,attachment,readSnapshot,readRaw,lockOwner,requireLabels};
 }
