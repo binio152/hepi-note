@@ -76,7 +76,7 @@ export function ReminderPicker({value,onChange}:{value:string|null;onChange:(val
  useEffect(()=>setDraft(toLocalDateTime(value)),[value]);
  return <div className="reminder-picker"><label>Ngày và giờ<input type="datetime-local" value={draft} onChange={e=>setDraft(e.target.value)}/></label><div className="quick-reminder"><button type="button" className="quiet-btn" onClick={()=>{const date=new Date();date.setDate(date.getDate()+1);date.setHours(9,0,0,0);setDraft(toLocalDateTime(date.toISOString()))}}>Ngày mai, 9:00</button></div><div className="dialog-actions"><button type="button" className="text-btn" onClick={()=>onChange(null)} disabled={!value}>Bỏ nhắc</button><button type="button" className="primary-btn" disabled={!draft||!Number.isFinite(Date.parse(draft))} onClick={()=>onChange(new Date(draft).toISOString())}>Đặt nhắc</button></div><small className="muted">Lời nhắc xuất hiện trong ứng dụng. Nếu thiết bị hỗ trợ, bạn có thể bật thông báo trong Cài đặt.</small></div>
 }
-export function NoteEditor({note,labels,status,onEdit,onClose,onRetry,onAttach,onDetach,onDelete,attachmentBusy,onManageLabels,operationError,onClearError}:{note:Note;labels:Label[];status?:{state:SaveState;error?:string};onEdit:(patch:NotePatch,immediate?:boolean)=>void;onClose:()=>void;onRetry:(choice:'retry'|'overwrite'|'server')=>void;onAttach:(file:File)=>void;onDetach:(id:string)=>void;onDelete:()=>void;attachmentBusy:boolean;onManageLabels:()=>void;operationError?:string;onClearError:()=>void}){
+export function NoteEditor({note,labels,status,onEdit,onClose,onRetry,onAttach,onDetach,onDelete,attachmentBusy,onManageLabels,operationError,onClearError}:{note:Note;labels:Label[];status?:{state:SaveState;error?:string};onEdit:(patch:NotePatch,immediate?:boolean)=>void;onClose:()=>void;onRetry:(choice:'retry'|'overwrite'|'server')=>void;onAttach:(file:File)=>Promise<void>;onDetach:(id:string)=>void;onDelete:()=>void;attachmentBusy:boolean;onManageLabels:()=>void;operationError?:string;onClearError:()=>void}){
  const upload=useRef<HTMLInputElement>(null),[panel,setPanel]=useState<'color'|'labels'|'reminder'|null>(null),[preview,setPreview]=useState<string|null>(null);
  const disabled=!!note.trashedAt||attachmentBusy;
  const toggle=(which:typeof panel)=>setPanel(panel===which?null:which);
@@ -107,7 +107,7 @@ export function NoteEditor({note,labels,status,onEdit,onClose,onRetry,onAttach,o
    <IconButton icon="tag" label="Gắn nhãn" pressed={panel==='labels'} disabled={disabled} onClick={()=>toggle('labels')}/>
    <IconButton icon="clock" label="Nhắc việc" pressed={panel==='reminder'} disabled={disabled} onClick={()=>toggle('reminder')}/>
    <IconButton icon="image" label="Thêm ảnh" disabled={disabled||note.attachments.length>=5} onClick={()=>upload.current?.click()}/>
-   <input hidden ref={upload} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)onAttach(file)}}/>
+   <input hidden ref={upload} type="file" accept="image/*,.heic,.heif,.avif" onChange={e=>{const input=e.currentTarget,file=input.files?.[0];if(file)void onAttach(file).finally(()=>{input.value=''})}}/>
    <IconButton icon="archive" label={note.archived?'Bỏ lưu trữ':'Lưu trữ'} disabled={disabled} onClick={()=>{onEdit({archived:!note.archived,pinned:false},true);onClose()}}/>
    <IconButton icon="trash" label="Chuyển vào thùng rác" disabled={disabled} onClick={()=>{onEdit({trashedAt:new Date().toISOString(),pinned:false},true);onClose()}}/>
   </div>}
