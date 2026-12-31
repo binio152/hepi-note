@@ -82,6 +82,12 @@
 .startup.startup-loading .startup-paper{width:clamp(148px,42vw,212px);height:clamp(110px,30vw,150px)}
 .startup.startup-loading .loading-ripple{width:40px;height:40px;border-width:3px}
 .startup.startup-loading>p{font-size:clamp(.95rem,3.5vw,1.15rem);margin:0}
+/* Keep the loading illustration in proportion to the brand on narrow screens. */
+@media(max-width:600px){
+ .startup.startup-loading{gap:clamp(22px,6vw,30px)}
+ .startup.startup-loading .startup-paper{width:clamp(166px,52vw,212px);height:clamp(119px,37.2vw,150px)}
+ .startup.startup-loading .loading-ripple{width:clamp(42px,12.5vw,48px);height:clamp(42px,12.5vw,48px)}
+}
 @media(prefers-reduced-motion:reduce){.note-order-handle{transition:none}}
 
 .label-delete-inline{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
