@@ -1,8 +1,7 @@
 /* Compact mobile home. The desktop, editor and other navigation views retain
    their original rhythm. Keep all primary controls at a 44px touch target. */
 @media(max-width:760px){
- :root[data-app-style] .app-shell[data-mobile-labels=true]{--topbar-height:151px}
- :root[data-app-style] .app-shell[data-mobile-labels=true] .topbar{grid-template-rows:44px 44px 44px;row-gap:3px;padding-top:7px;padding-bottom:6px}
+ :root[data-app-style] .app-shell[data-mobile-labels=true] .topbar{padding-top:7px;padding-bottom:6px}
  :root[data-app-style] .app-shell[data-mobile-labels=true] .notes-main{padding-top:12px}
  :root[data-app-style] .app-shell[data-mobile-labels=true] .page-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px;margin-bottom:10px;padding:0;border:0;min-height:30px;background:none}
  :root[data-app-style] .app-shell[data-mobile-labels=true] .page-heading>div:first-child{min-width:0;flex:1}

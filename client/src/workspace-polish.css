@@ -24,8 +24,11 @@
 .load-recovery{display:flex;flex-direction:column;gap:14px;align-items:center}.load-recovery>svg{color:var(--danger)}
 @media(max-width:760px){
  /* Rows retain 44px hits but can grow for larger system text. */
- :root[data-app-style] .topbar{grid-template-rows:minmax(44px,auto) minmax(44px,auto)}
- :root[data-app-style] .app-shell[data-mobile-labels=true] .topbar{grid-template-rows:minmax(44px,auto) minmax(44px,auto) minmax(44px,auto)}
+ :root[data-app-style] .topbar{grid-template-rows:minmax(44px,auto)}
+ /* The avatar replaces the settings gear on mobile; keep the touch target
+    spacious while drawing a smaller account mark. */
+ :root[data-app-style] .topbar-tools .avatar{width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0}
+ .topbar-tools .avatar-mark{width:32px;height:32px;border:1px solid var(--line-strong);background:var(--accent-soft);color:var(--accent-strong);border-radius:50% 48% 52% 48%;display:grid;place-items:center}
  :root[data-app-style] .topbar .brand{white-space:normal;min-width:0}
  :root[data-app-style] .topbar .brand>span{min-width:0;overflow-wrap:anywhere}
  :root[data-app-style] .topbar .brand strong{white-space:normal;line-height:1.16;overflow-wrap:anywhere}
