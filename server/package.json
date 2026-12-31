@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
-    "check": "node --check src/app.js && node --check src/index.js && node --check src/validation.js && node --check src/models.js && node --check src/auth.js && node --check src/storage.js && node --check src/notes.js && node --check src/backup.js && node --check src/push.js && node --check src/config.js && node --check src/errors.js && node --check src/shared.js && node --check src/daily/app.js && node --check src/daily/auth.js && node --check src/daily/backup.js && node --check src/daily/entries.js && node --check src/daily/errors.js && node --check src/daily/models.js && node --check src/daily/storage.js && node --check src/daily/validation.js",
+    "check": "node --check src/app.js && node --check src/index.js && node --check src/validation.js && node --check src/models.js && node --check src/auth.js && node --check src/storage.js && node --check src/notes.js && node --check src/backup.js && node --check src/push.js && node --check src/config.js && node --check src/errors.js && node --check src/shared.js && node --check src/daily/app.js && node --check src/daily/auth.js && node --check src/daily/backup.js && node --check src/daily/entries.js && node --check src/daily/errors.js && node --check src/daily/models.js && node --check src/daily/storage.js && node --check src/daily/validation.js && node --check src/habit/app.js && node --check src/habit/auth.js && node --check src/habit/models.js && node --check src/habit/model.js && node --check src/habit/operations.js && node --check src/habit/state.js",
     "test": "node --test --test-concurrency=1 tests/*.test.js"
   },
   "dependencies": {

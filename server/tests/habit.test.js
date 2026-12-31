@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import mongoose from 'mongoose';
+import {MongoMemoryReplSet} from 'mongodb-memory-server';
+import {createSharedApp} from '../src/shared.js';
+import {readSharedConfig} from '../src/config.js';
+test('Habit shared backend: auth isolation, durable ops, revision conflict, invalid data, archive/trash and Note/Daily regression',{timeout:180000},async()=>{
+ const mongo=await MongoMemoryReplSet.create({binary:{version:'7.0.24',downloadDir:process.env.MONGOMS_DOWNLOAD_DIR||'/tmp/hepi-habit-mongo'},replSet:{count:1,storageEngine:'wiredTiger'},instanceOpts:[{launchTimeout:60000,args:['--nounixsocket','--setParameter','diagnosticDataCollectionEnabled=false']}]});
+ const note=await mongoose.createConnection(mongo.getUri('hepi_note')).asPromise(),daily=note.useDb('hepi_daily',{useCache:true}),habit=note.useDb('hepi_habit',{useCache:true});
+ const config=readSharedConfig({MONGODB_URI:mongo.getUri(),NODE_ENV:'production',NOTE_CLIENT_ORIGIN:'https://note.example',DAILY_CLIENT_ORIGIN:'https://daily.example',HABIT_CLIENT_ORIGIN:'https://habit.example'});
+ let time=new Date('2026-12-31T17:10:00Z');
+ const app=await createSharedApp({noteConnection:note,dailyConnection:daily,habitConnection:habit,config,now:()=>time});
+ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port;
+ try{
+  assert.equal(note.getClient(),habit.getClient());assert.equal(daily.getClient(),habit.getClient());
+  const n={},d={},h={},other={};
+  async function request(c,prefix,path,method='GET',body,status=200,origin=config[prefix==='habit'?'habit':prefix==='daily'?'daily':'note'].clientOrigin){
+   const res=await fetch(base+(prefix==='note'?'/api':'/api/'+prefix)+path,{method,headers:{Origin:origin,...(c.cookie?{Cookie:c.cookie}:{}),...(prefix==='habit'&&c.id?{'X-Hepi-Account':c.id}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+   const json=await res.json();assert.equal(res.status,status,JSON.stringify(json));const cookie=res.headers.get('set-cookie');if(cookie)c.cookie=cookie.split(';')[0];if(json.user?.id)c.id=json.user.id;return {json,headers:res.headers};
+  }
+  const p=(path,method,body,code)=>request(h,'habit',path,method,body,code);
+  await request({},'habit','/state','GET',undefined,401);
+  const hn=await p('/auth/register','POST',{username:'same',password:'Habit-user-123'},201);
+  const nn=await request(n,'note','/auth/register','POST',{username:'same',password:'Note-user-123'},201);
+  const dn=await request(d,'daily','/auth/register','POST',{username:'same',password:'Daily-user-123'},201);
+  assert.equal(new Set([hn.json.user.id,nn.json.user.id,dn.json.user.id]).size,3);
+  assert.match(hn.headers.get('set-cookie'),/^hepi_habit_session=/);assert.match(hn.headers.get('set-cookie'),/HttpOnly/);assert.match(hn.headers.get('set-cookie'),/Secure/);
+  await request(n,'habit','/state','GET',undefined,401);await request(d,'habit','/state','GET',undefined,401);await request(h,'note','/notes','GET',undefined,401);await request(h,'daily','/entries','GET',undefined,401);
+  await request(h,'habit','/state','GET',undefined,403,'https://evil.example');
+  await request(other,'habit','/auth/register','POST',{username:'other',password:'Other-user-123'},201);
+  await request({},'habit','/auth/login','POST',{username:'same',password:'Note-user-123'},401);
+  const draft={name:'Reading',icon:'book',type:'count',target:10,days:[1,2,3,4,5,6,0],unit:'pages',start:'2027-01-01'};
+  const create={kind:'create',opId:'operation1',asOf:'2027-01-01',id:'habit1',draft};
+  const r=(await p('/operations','POST',{baseRev:0,op:create})).json;assert.equal(r.state.rev,1);
+  const dupe=(await p('/operations','POST',{baseRev:0,op:create})).json;assert.equal(dupe.duplicate,true);assert.equal(dupe.state.rev,1);
+  await p('/operations','POST',{baseRev:0,op:{...create,opId:'operation2',id:'habit2'}},409);
+  await p('/operations','POST',{baseRev:1,op:{...create,draft:{...draft,name:'different'}}},409);
+  await p('/operations','POST',{baseRev:1,op:{kind:'record',opId:'invalid',id:'habit1',asOf:'2027-01-01',day:'2027-01-02',value:10}},400);
+  await p('/operations','POST',{baseRev:1,op:{kind:'record',opId:'operation3',id:'habit1',asOf:'2027-01-01',day:'2027-01-01',value:10}});
+  assert.equal((await p('/state')).json.state.checkIns['habit1|2027-01-01'].value,10);
+  const otherState=await request(other,'habit','/state');assert.equal(otherState.json.state.habits.length,0);
+  await request({...other,id:h.id},'habit','/state','GET',undefined,401);
+  await request({...other,id:h.id},'habit','/operations','POST',{baseRev:2,op:{kind:'record',opId:'wrong-account',id:'habit1',asOf:'2027-01-01',day:'2027-01-01',value:1}},401);
+  await request(other,'habit','/operations','POST',{baseRev:0,op:{kind:'record',opId:'attack',id:'habit1',asOf:'2027-01-01',day:'2027-01-01',value:1}},400);
+  assert.equal(await habit.db.collection('hepi_habit_checkins').countDocuments(),1);
+  await p('/operations','POST',{baseRev:2,op:{kind:'archive',opId:'operation4',id:'habit1',asOf:'2027-01-01',enabled:true}});
+  time=new Date('2027-01-01T17:10:00Z');
+  await p('/operations','POST',{baseRev:3,op:{kind:'trash',opId:'operation5',id:'habit1',asOf:'2027-01-02',enabled:true}});
+  await p('/operations','POST',{baseRev:4,op:{kind:'purge',opId:'operation6',id:'habit1',asOf:'2027-01-02'}});
+  assert.equal(await habit.db.collection('hepi_habit_checkins').countDocuments(),0);
+  assert.equal((await p('/state')).json.state.habits.length,0);
+  assert.equal(await note.db.collection('hepi_habit_users').countDocuments(),0);assert.equal(await daily.db.collection('hepi_habit_users').countDocuments(),0);
+  await request(n,'note','/notes','POST',{title:'Note regression'},201);
+  await request(d,'daily','/entries','POST',{date:'2027-01-01',title:'Daily regression'},201);
+  assert.equal((await request(n,'note','/notes')).json.notes[0].title,'Note regression');
+  assert.equal((await request(d,'daily','/entries')).json.entries[0].title,'Daily regression');
+  const raceDraft={...draft,start:'2027-01-02'};
+  const race=await Promise.all(['raceA','raceB'].map(id=>fetch(base+'/api/habit/operations',{method:'POST',headers:{Cookie:h.cookie,Origin:config.habit.clientOrigin,'Content-Type':'application/json','X-Hepi-Account':h.id},body:JSON.stringify({baseRev:5,op:{kind:'create',id,opId:id,asOf:'2027-01-02',draft:raceDraft}})})));
+  assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);assert.equal((await p('/state')).json.state.habits.length,1);
+  // Emulate an existing V1 user document created before habitSchema was introduced.
+  await habit.db.collection('hepi_habit_users').updateOne({_id:new mongoose.Types.ObjectId(h.id)},{$unset:{habitSchema:''}});
+  const legacy=(await p('/state')).json.state;assert.equal(legacy.schema,1);assert.equal(legacy.rev,6);
+  const v2Draft={...draft,start:'2027-01-02',schedule:'weekly-days',weeklyTarget:2,group:'  Học tập  '};
+  const v2op={kind:'create',opId:'v2-flex',id:'flex',asOf:'2027-01-02',draft:v2Draft};
+  const v2=(await p('/operations','POST',{baseRev:6,op:v2op})).json.state;assert.equal(v2.schema,2);assert.equal(v2.habits.find(x=>x.id==='flex').group,'Học tập');assert.equal(v2.habits.find(x=>x.id==='flex').rules[0].weeklyTarget,2);
+  assert.equal((await p('/operations','POST',{baseRev:6,op:v2op})).json.duplicate,true);
+  const v2Count=(await p('/operations','POST',{baseRev:7,op:{kind:'create',id:'sum',opId:'sum-create',asOf:'2027-01-02',draft:{...draft,start:'2027-01-02',schedule:'weekly-total',target:50,group:'Thể thao'}}})).json.state;
+  assert.equal(v2Count.schema,2);assert.equal(v2Count.rev,8);
+  await p('/operations','POST',{baseRev:8,op:{kind:'create',id:'bad-sum',opId:'bad-sum',asOf:'2027-01-02',draft:{...draft,start:'2027-01-02',type:'check',schedule:'weekly-total'}}},400);
+  await p('/operations','POST',{baseRev:8,op:{kind:'record',id:'sum',opId:'sum-record',asOf:'2027-01-02',day:'2027-01-02',value:25}});
+  await p('/operations','POST',{baseRev:9,op:{kind:'record',id:'sum',opId:'future-record',asOf:'2027-01-02',day:'2027-01-03',value:10}},400);
+  await p('/operations','POST',{baseRev:9,op:{kind:'edit',id:'flex',opId:'flex-edit',asOf:'2027-01-02',draft:{...v2Draft,weeklyTarget:3}}});
+  const roundtrip=(await p('/state')).json.state;
+  assert.equal(roundtrip.schema,2);assert.equal(roundtrip.checkIns['sum|2027-01-02'].value,25);assert.equal(roundtrip.habits.find(x=>x.id==='flex').rules.at(-1).from,'2027-01-04');
+  assert.equal(roundtrip.habits.find(x=>x.id==='flex').rules[0].weeklyTarget,2);assert.equal(roundtrip.habits.find(x=>x.id==='flex').rules.at(-1).weeklyTarget,3);
+  assert.equal((await request(other,'habit','/state')).json.state.schema,1);
+  await p('/auth/logout','POST');await p('/state','GET',undefined,401);
+  await p('/auth/login','POST',{username:'same',password:'Habit-user-123'});const afterLogin=(await p('/state')).json.state;assert.equal(afterLogin.rev,10);assert.equal(afterLogin.schema,2);
+
+ }finally{await app.locals.pushStop();await new Promise(r=>server.close(r));await note.close();await mongo.stop()}
+});
