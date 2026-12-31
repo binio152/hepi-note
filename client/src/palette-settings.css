@@ -46,3 +46,8 @@
 :root[data-app-palette=custom][data-app-style=washi] .mobile-label-chip:nth-child(3n):not([aria-pressed=true]){background:var(--accent-soft)}
 :root[data-app-palette=custom][data-app-style=washi] .mobile-label-chip:nth-child(3n+2):not([aria-pressed=true]){background:var(--surface-soft)}
 @media(max-width:365px){.workspace-palette{gap:6px}.palette-heading{align-items:flex-start}.palette-heading>span{max-width:52%;line-height:1.3}.palette-editor{padding:9px}.rgb-fields{gap:5px}}
+
+/* Match the selected palette across the in-app book mark and full wordmark.
+   Default per-style typography and home-screen PWA art stay unchanged. */
+:root[data-app-palette="custom"][data-app-style] .brand strong,
+:root[data-app-palette="custom"][data-app-style] .brand strong span{color:var(--logo-bg,var(--accent))}
