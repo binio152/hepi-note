@@ -21,7 +21,10 @@ export function readSharedConfig(env=process.env){
  const noteOrigin=origin(env.NOTE_CLIENT_ORIGIN??env.CLIENT_ORIGIN??(common.production?"":"http://localhost:5173"),"NOTE_CLIENT_ORIGIN");
  const dailyOrigin=origin(env.DAILY_CLIENT_ORIGIN??(common.production?"":"http://localhost:5174"),"DAILY_CLIENT_ORIGIN");
  let habitOrigin=null,habitConfigError=false;
- try{habitOrigin=origin(env.HABIT_CLIENT_ORIGIN??"","HABIT_CLIENT_ORIGIN")}catch{habitConfigError=true;}
+ // Production Habit origin is the verified deployment. An explicit empty
+ // HABIT_CLIENT_ORIGIN disables Habit; a configured origin overrides it.
+ // Non-production remains opt-in, so test/development never connects by default.
+ try{habitOrigin=origin(env.HABIT_CLIENT_ORIGIN??(common.production?"https://hepi-habit.vercel.app":""),"HABIT_CLIENT_ORIGIN")}catch{habitConfigError=true;}
  // Explicit distinct database names regardless of URI database path.
  // Shared production only accepts its own configured frontend Origin.
  return {...common,note:{...common,clientOrigin:noteOrigin,allowSameOrigin:!common.production},daily:{...common,clientOrigin:dailyOrigin,allowSameOrigin:!common.production},habit:{...common,clientOrigin:habitOrigin,allowSameOrigin:!common.production,enabled:!!habitOrigin,configError:habitConfigError},noteDb:"hepi_note",dailyDb:"hepi_daily",habitDb:"hepi_habit"};
