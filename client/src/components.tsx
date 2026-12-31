@@ -56,8 +56,9 @@ export const NoteCard=memo(function NoteCard({note,labels,onOpen,onEdit,onDelete
   </div>
  </article>
 });
-export function ChecklistEditor({items,onChange,disabled}:{items:Item[];onChange:(items:Item[])=>void;disabled:boolean}){
- const [newText,setNewText]=useState('');const pendingInput=useRef<HTMLInputElement>(null);
+export function ChecklistEditor({items,onChange,disabled,pendingItem,onPendingItemChange}:{items:Item[];onChange:(items:Item[])=>void;disabled:boolean;pendingItem?:string;onPendingItemChange?:(value:string)=>void}){
+ const [localText,setLocalText]=useState('');const pendingInput=useRef<HTMLInputElement>(null);
+ const newText=pendingItem??localText,setNewText=onPendingItemChange??setLocalText;
  const update=(id:string,patch:Partial<Item>)=>onChange(items.map(i=>i.id===id?{...i,...patch}:i));
  const move=(index:number,direction:-1|1)=>{const next=[...items],to=index+direction;if(to<0||to>=items.length)return;[next[index],next[to]]=[next[to],next[index]];onChange(next)};
  const add=()=>{if(disabled||items.length>=300||!newText.trim())return;onChange([...items,{id:newId(),text:newText.trim(),done:false}]);setNewText('');pendingInput.current?.focus()};
@@ -76,15 +77,18 @@ export function ReminderPicker({value,onChange}:{value:string|null;onChange:(val
  useEffect(()=>setDraft(toLocalDateTime(value)),[value]);
  return <div className="reminder-picker"><label>Ngày và giờ<input type="datetime-local" value={draft} onChange={e=>setDraft(e.target.value)}/></label><div className="quick-reminder"><button type="button" className="quiet-btn" onClick={()=>{const date=new Date();date.setDate(date.getDate()+1);date.setHours(9,0,0,0);setDraft(toLocalDateTime(date.toISOString()))}}>Ngày mai, 9:00</button></div><div className="dialog-actions"><button type="button" className="text-btn" onClick={()=>onChange(null)} disabled={!value}>Bỏ nhắc</button><button type="button" className="primary-btn" disabled={!draft||!Number.isFinite(Date.parse(draft))} onClick={()=>onChange(new Date(draft).toISOString())}>Đặt nhắc</button></div><small className="muted">Lời nhắc xuất hiện trong ứng dụng. Nếu thiết bị hỗ trợ, bạn có thể bật thông báo trong Cài đặt.</small></div>
 }
-export function NoteEditor({note,labels,status,onEdit,onClose,onRetry,onAttach,onDetach,onDelete,attachmentBusy,onManageLabels,operationError,onClearError}:{note:Note;labels:Label[];status?:{state:SaveState;error?:string};onEdit:(patch:NotePatch,immediate?:boolean)=>void;onClose:()=>void;onRetry:(choice:'retry'|'overwrite'|'server')=>void;onAttach:(file:File)=>Promise<void>;onDetach:(id:string)=>void;onDelete:()=>void;attachmentBusy:boolean;onManageLabels:()=>void;operationError?:string;onClearError:()=>void}){
+type DraftMode={saving:boolean;canSave:boolean;warning:string;onSave:()=>void;onDiscard:()=>void;pendingItem:string;onPendingItemChange:(value:string)=>void};
+export function NoteEditor({note,labels,status,onEdit,onClose,onRetry,onAttach,onDetach,onDelete,attachmentBusy,onManageLabels,operationError,onClearError,draftMode}:{note:Note;labels:Label[];status?:{state:SaveState;error?:string};onEdit:(patch:NotePatch,immediate?:boolean)=>void;onClose:()=>void;onRetry:(choice:'retry'|'overwrite'|'server')=>void;onAttach:(file:File)=>Promise<void>;onDetach:(id:string)=>void;onDelete:()=>void;attachmentBusy:boolean;onManageLabels:()=>void;operationError?:string;onClearError:()=>void;draftMode?:DraftMode}){
  const upload=useRef<HTMLInputElement>(null),[panel,setPanel]=useState<'color'|'labels'|'reminder'|null>(null),[preview,setPreview]=useState<string|null>(null);
- const disabled=!!note.trashedAt||attachmentBusy;
+ const disabled=!!note.trashedAt||attachmentBusy||!!draftMode?.saving;
  const toggle=(which:typeof panel)=>setPanel(panel===which?null:which);
  const options:Record<NoteKind,{title:string;icon:IconName}>={text:{title:'Ghi chú',icon:'note'},checklist:{title:'Danh sách',icon:'checklist'},drawing:{title:'Bản vẽ',icon:'draw'}};
  const changeKind=(kind:NoteKind)=>{if(note.kind!==kind)onEdit({kind})};
- return <Dialog label="Chỉnh sửa ghi chú" onClose={onClose} className="note-editor-dialog"><div className="editor paper-surface" data-color={note.color} data-paper-style={note.paperStyle??"plain"} data-pinned={note.pinned||undefined}>
+ return <Dialog label={draftMode?"Ghi chú mới":"Chỉnh sửa ghi chú"} onClose={onClose} className="note-editor-dialog"><div className="editor paper-surface" data-color={note.color} data-paper-style={note.paperStyle??"plain"} data-pinned={note.pinned||undefined}>
   {note.pinned&&<span className="paper-pin-decoration" aria-hidden="true"/>}
-  <header className="editor-top"><span className="editor-kind"><Icon name={options[note.kind].icon}/>{options[note.kind].title}</span><div className="editor-top-actions">{status?.state==='saving'&&<span role="status" className="muted tiny">Đang lưu…</span>}{!note.trashedAt&&<IconButton icon="pin" label={note.pinned?'Bỏ ghim':'Ghim'} pressed={note.pinned} disabled={disabled} onClick={()=>onEdit({pinned:!note.pinned},true)} className={note.pinned?'is-pinned':''}/>}<IconButton icon="close" label="Đóng ghi chú" onClick={onClose}/></div></header>
+  <header className="editor-top"><span className="editor-kind"><Icon name={options[note.kind].icon}/>{options[note.kind].title}</span><div className="editor-top-actions">{(status?.state==='saving'||draftMode?.saving)&&<span role="status" className="muted tiny">Đang lưu…</span>}{!note.trashedAt&&<IconButton icon="pin" label={note.pinned?'Bỏ ghim':'Ghim'} pressed={note.pinned} disabled={disabled} onClick={()=>onEdit({pinned:!note.pinned},true)} className={note.pinned?'is-pinned':''}/>}<IconButton icon="close" label="Đóng ghi chú" disabled={draftMode?.saving} onClick={onClose}/></div></header>
+
+  {draftMode&&<div className="editor-notice" role="status">{draftMode.warning||'Bản nháp trên thiết bị · Bấm Xong để lưu; mở lại để thêm ảnh.'}</div>}
   {operationError&&<div className="global-error editor-operation-error" role="alert"><Icon name="alert"/><span>{operationError}</span><IconButton icon="close" label="Đóng thông báo lỗi" onClick={onClearError}/></div>}
   {note.trashedAt&&<div className="editor-notice">Ghi chú đang ở thùng rác. Khôi phục để chỉnh sửa.</div>}
   {note.archived&&!note.trashedAt&&<div className="editor-notice">Ghi chú đã lưu trữ.</div>}
@@ -93,7 +97,7 @@ export function NoteEditor({note,labels,status,onEdit,onClose,onRetry,onAttach,o
   <div className="editor-body">
    <input className="editor-title" aria-label="Tiêu đề ghi chú" placeholder="Tiêu đề" value={note.title} maxLength={200} disabled={disabled} onChange={e=>onEdit({title:e.target.value})} autoFocus/>
    <textarea className={'editor-content '+(note.kind==='text'?'long':'short')} aria-label="Nội dung ghi chú" placeholder={note.kind==='text'?'Ghi điều bạn muốn nhớ…':'Thêm một vài dòng nếu muốn…'} value={note.content} maxLength={100000} disabled={disabled} onChange={e=>onEdit({content:e.target.value})}/>
-   {note.kind==='checklist'&&<ChecklistEditor items={note.items} onChange={items=>onEdit({items})} disabled={disabled}/>}
+   {note.kind==='checklist'&&<ChecklistEditor items={note.items} onChange={items=>onEdit({items})} disabled={disabled} pendingItem={draftMode?.pendingItem} onPendingItemChange={draftMode?.onPendingItemChange}/>}
    {note.kind==='drawing'&&<DrawingEditor strokes={note.drawing} onChange={drawing=>onEdit({drawing})} disabled={disabled}/>}
    {note.attachments.length>0&&<div className="editor-attachments">{note.attachments.map(a=>{const src=attachmentPath(a.url);return <figure key={a.id}><button type="button" className="attachment-view" aria-label={'Xem '+a.name} disabled={!src} onClick={()=>setPreview(src??null)}>{src&&<img src={src} alt={a.name}/>}</button><figcaption>{a.name}{!disabled&&<IconButton icon="close" label={'Xóa ảnh '+a.name} onClick={()=>{if(confirm('Xóa ảnh này khỏi ghi chú?'))onDetach(a.id)}}/>}</figcaption></figure>})}</div>}
    {note.remindAt&&<span className={'date-chip '+(isDue(note)?'due':'')}><Icon name="clock" width="15" height="15"/>{formatDate(note.remindAt)}</span>}
@@ -106,12 +110,13 @@ export function NoteEditor({note,labels,status,onEdit,onClose,onRetry,onAttach,o
    <IconButton icon="palette" label="Kiểu giấy và màu" pressed={panel==='color'} disabled={disabled} onClick={()=>toggle('color')}/>
    <IconButton icon="tag" label="Gắn nhãn" pressed={panel==='labels'} disabled={disabled} onClick={()=>toggle('labels')}/>
    <IconButton icon="clock" label="Nhắc việc" pressed={panel==='reminder'} disabled={disabled} onClick={()=>toggle('reminder')}/>
-   <IconButton icon="image" label="Thêm ảnh" disabled={disabled||note.attachments.length>=5} onClick={()=>upload.current?.click()}/>
+   <IconButton icon="image" label={draftMode?"Lưu ghi chú trước để thêm ảnh":"Thêm ảnh"} disabled={!!draftMode||disabled||note.attachments.length>=5} onClick={()=>upload.current?.click()}/>
    <input hidden ref={upload} type="file" accept="image/*,.heic,.heif,.avif" onChange={e=>{const input=e.currentTarget,file=input.files?.[0];if(file)void onAttach(file).finally(()=>{input.value=''})}}/>
-   <IconButton icon="archive" label={note.archived?'Bỏ lưu trữ':'Lưu trữ'} disabled={disabled} onClick={()=>{onEdit({archived:!note.archived,pinned:false},true);onClose()}}/>
-   <IconButton icon="trash" label="Chuyển vào thùng rác" disabled={disabled} onClick={()=>{onEdit({trashedAt:new Date().toISOString(),pinned:false},true);onClose()}}/>
+   {!draftMode&&<><IconButton icon="archive" label={note.archived?'Bỏ lưu trữ':'Lưu trữ'} disabled={disabled} onClick={()=>{onEdit({archived:!note.archived,pinned:false},true);onClose()}}/>
+   <IconButton icon="trash" label="Chuyển vào thùng rác" disabled={disabled} onClick={()=>{onEdit({trashedAt:new Date().toISOString(),pinned:false},true);onClose()}}/></>}
+   {draftMode&&<IconButton icon="trash" label="Bỏ bản nháp" disabled={disabled} onClick={draftMode.onDiscard}/>}
   </div>}
-   <button type="button" className="primary-btn editor-done" onClick={onClose}>{attachmentBusy?'Đang xử lý ảnh…':'Xong'}</button>
+   <button type="button" className="primary-btn editor-done" disabled={draftMode&&(draftMode.saving||!draftMode.canSave)} onClick={draftMode?draftMode.onSave:onClose}>{draftMode?.saving?'Đang lưu…':draftMode?'Xong':attachmentBusy?'Đang xử lý ảnh…':'Xong'}</button>
   </footer>
   {preview&&<div className="image-lightbox" role="dialog" aria-label="Ảnh đính kèm"><IconButton icon="close" label="Đóng ảnh" onClick={()=>setPreview(null)}/><img src={preview} alt="Ảnh đính kèm"/><a className="quiet-btn" href={preview} download>Tải ảnh</a></div>}
  </div></Dialog>

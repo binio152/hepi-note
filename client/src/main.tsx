@@ -10,7 +10,8 @@ import {getPushStatus,enablePush,disablePush,disablePushOnLogout,type PushStatus
 import {PaletteSettings} from './PaletteSettings';
 import {paletteTokens,paletteTokenNames} from './palette';
 import {defaultPalette,validatePalettePreference,paletteSeed,type PalettePreference} from './palette-preference';
-import {emptyNote,visibleNotes,makeNoteSearch,isDue,titleOf,moveNoteOrder,type User,type NoteKind,type NoteView,type Note,type NotePatch,type NotePayload} from './model';
+import {hasDraftContent,makeDraft,noteForDraft,patchDraft,prepareDraft,readDraft,writeDraft,type LocalDraft} from './local-draft';
+import {visibleNotes,makeNoteSearch,isDue,titleOf,moveNoteOrder,type User,type NoteKind,type NoteView,type Note,type NotePatch,type NotePayload} from './model';
 import './style.css';
 import './app-themes.css';
 import './app-themes-bento.css';
@@ -41,6 +42,8 @@ function App(){
  const [orderBusy,setOrderBusy]=useState(false),[deleteLabelId,setDeleteLabelId]=useState<string|null>(null);const orderingRef=useRef(false);
  const [view,setView]=useState<NoteView>('notes'),[query,setQuery]=useState(''),[editorId,setEditorId]=useState<string|null>(null),[drawer,setDrawer]=useState(false),[settings,setSettings]=useState(false),[labelDialog,setLabelDialog]=useState(false);
  useEffect(()=>{setDeleteLabelId(null);setLabelError('')},[view]);
+ const [draft,setDraft]=useState<LocalDraft|null>(null),[draftOpen,setDraftOpen]=useState(false),[draftWarning,setDraftWarning]=useState('');
+ const draftRef=useRef<LocalDraft|null>(null),draftOwner=useRef<string|null>(null),draftStorageOk=useRef(true);
  const deferredQuery=useDeferredValue(query);
  const [cardWindow,setCardWindow]=useState({key:'',pinned:CARD_PAGE,rest:CARD_PAGE});
  const [appStyle,setAppStyle]=useState<AppStyle>(()=>readPreference('hepi-note-app-style',Object.keys(appStyles) as AppStyle[],'sketch'));
@@ -116,10 +119,10 @@ function App(){
  useEffect(()=>{if(!settings||!user)return;let active=true;setPushStatus(null);void getPushStatus().then(result=>{if(active)setPushStatus(result)});return()=>{active=false}},[settings,user?.id]);
  const changePush=async()=>{if(pushBusy||!pushStatus?.available)return;setPushBusy(true);try{const result=await (pushStatus.enabled?disablePush():enablePush());setPushStatus(result)}finally{setPushBusy(false)}};
  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),60_000);return()=>clearInterval(id)},[]);
- useEffect(()=>{const warn=(event:BeforeUnloadEvent)=>{if(store.getSnapshot().unsaved||busyAttachment.current){event.preventDefault();event.returnValue=''}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[]);
+ useEffect(()=>{const warn=(event:BeforeUnloadEvent)=>{if(store.getSnapshot().unsaved||busyAttachment.current||createRef.current||(!draftStorageOk.current&&hasDraftContent(draftRef.current))){event.preventDefault();event.returnValue=''}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[]);
  const installSession=async(next:User)=>{
   const current=++generation.current;
-  activeUser.current=next;setUser(next);setLoading(true);setLoadFailed(false);setGlobalError('');setView('notes');setQuery('');setEditorId(null);store.reset();
+  activeUser.current=next;setUser(next);setLoading(true);setLoadFailed(false);setGlobalError('');setView('notes');setQuery('');setEditorId(null);resetDraftMemory();store.reset();
   try{const payload=await noteApi.load();if(current===generation.current){store.reset(payload);setLoadFailed(false)}}
   catch(error){if(current===generation.current){setLoadFailed(true);setGlobalError(errorText(error))}}
   finally{if(current===generation.current)setLoading(false)}
@@ -139,8 +142,9 @@ function App(){
  };
  const logOut=async()=>{
   if(backupBusy||busyAttachment.current||creating){setGlobalError('Đang xử lý dữ liệu. Hãy đợi một chút.');return}
+  if(!draftStorageOk.current&&hasDraftContent(draftRef.current)&&!confirm('Bộ nhớ trình duyệt không lưu được bản nháp. Đăng xuất sẽ làm mất phần chưa lưu này. Tiếp tục?'))return;
   if(!await store.flushAll()&&!confirm('Một số thay đổi chưa được lưu. Đăng xuất và bỏ bản nháp chưa lưu?'))return;
-  try{await disablePushOnLogout();await noteApi.logout();generation.current++;activeUser.current=null;store.reset();setUser(null);setLoadFailed(false);setPushStatus(null);setEditorId(null);setDrawer(false);setSettings(false);setLabelDialog(false);setGlobalError('');setAuthError('')}
+  try{await disablePushOnLogout();await noteApi.logout();generation.current++;activeUser.current=null;store.reset();setUser(null);setLoadFailed(false);setPushStatus(null);setEditorId(null);resetDraftMemory();setDrawer(false);setSettings(false);setLabelDialog(false);setGlobalError('');setAuthError('')}
   catch(error){setGlobalError(errorText(error))}
  };
  const refresh=async()=>{
@@ -150,18 +154,67 @@ function App(){
   finally{if(gen===generation.current)setLoading(false)}
  };
  const navigate=(target:NoteView)=>{setView(target);setQuery('');setDrawer(false);window.scrollTo({top:0,behavior:'instant'})};
- const create=async(kind:NoteKind='text')=>{
-  if(createRef.current||!activeUser.current)return;
-  createRef.current=true;setCreating(true);setGlobalError('');const gen=generation.current,target=view;
+ const draftStorage=()=>{try{return window.localStorage}catch{return null}};
+ const resetDraftMemory=()=>{
+  draftRef.current=null;draftOwner.current=null;draftStorageOk.current=true;
+  setDraft(null);setDraftOpen(false);setDraftWarning('');
+ };
+ const updateDraft=(next:LocalDraft|null)=>{
+  const owner=activeUser.current?.id;if(!owner)return false;
+  draftRef.current=next;draftOwner.current=owner;setDraft(next);
+  const storage=draftStorage(),ok=!!storage&&writeDraft(storage,owner,next);
+  draftStorageOk.current=ok;
+  setDraftWarning(ok?'':'Không lưu được bản nháp trên thiết bị. Nội dung còn trong phiên hiện tại; hãy lưu trước khi tải lại.');
+  return ok;
+ };
+ const create=(kind:NoteKind='text')=>{
+  const owner=activeUser.current?.id;if(createRef.current||!owner)return;
+  setGlobalError('');
+  let next=draftOwner.current===owner?draftRef.current:null;
+  if(draftOwner.current!==owner||draftStorageOk.current){
+   const storage=draftStorage(),loaded=storage?readDraft(storage,owner):{draft:null,ok:false};
+   if(loaded.ok){next=loaded.draft;setDraftWarning('')}
+   else if(!next)setDraftWarning('Chưa đọc được bản nháp trên thiết bị. Hãy kiểm tra bộ nhớ trình duyệt.');
+  }
+  if(!hasDraftContent(next))next=makeDraft(kind,typeof view==='object'?view.label:undefined);
+  draftRef.current=next;draftOwner.current=owner;setDraft(next);setEditorId(null);setDraftOpen(true);
+ };
+ const editDraft=(patch:NotePatch)=>{if(!createRef.current&&draftRef.current)updateDraft(patchDraft(draftRef.current,patch))};
+ const editPendingItem=(pendingItem:string)=>{if(!createRef.current&&draftRef.current)updateDraft({...draftRef.current,pendingItem})};
+ const closeEditor=()=>{
+  if(draftOpen){
+   if(createRef.current)return;
+   setDraftOpen(false);
+   if(hasDraftContent(draftRef.current)){
+    if(updateDraft(draftRef.current))flash('Đã giữ bản nháp trên thiết bị');
+    else flash('Bản nháp chỉ giữ trong phiên này');
+   }else {updateDraft(null);setDraftWarning('')}
+   setGlobalError('');return;
+  }
+  const id=editorId;setEditorId(null);if(id)void store.flush(id);
+ };
+ const discardDraft=()=>{
+  const owner=activeUser.current?.id;if(createRef.current||!owner||!confirm('Bỏ bản nháp này? Nội dung chưa lưu sẽ mất.'))return;
+  const storage=draftStorage();
+  if(!storage||!writeDraft(storage,owner,null)){setGlobalError('Không xóa được bản nháp trên thiết bị. Hãy kiểm tra quyền lưu trữ rồi thử lại.');return}
+  resetDraftMemory();setGlobalError('');flash('Đã bỏ bản nháp');
+ };
+ const saveDraft=async()=>{
+  const owner=activeUser.current?.id,current=draftRef.current;
+  if(createRef.current||!owner||!current||!hasDraftContent(current)||draftOwner.current!==owner)return;
+  createRef.current=true;setCreating(true);setGlobalError('');const gen=generation.current;
   try{
-   const input=emptyNote(kind);
-   if(typeof target==='object')input.labels=[target.label];
+   const input=prepareDraft(current,store.getSnapshot().labels.map(label=>label.id));
    const {note}=await noteApi.create(input);
-   if(gen===generation.current){store.add(note);if(typeof target==='string'&&target!=='notes')setView('notes');setQuery('');setEditorId(note.id)}
+   if(gen===generation.current&&activeUser.current?.id===owner){
+    store.add(note);
+    const cleared=updateDraft(null);setDraftOpen(false);setQuery('');
+    if(typeof view==='string'&&view!=='notes'||typeof view==='object'&&!note.labels.includes(view.label))setView('notes');
+    flash(cleared?'Đã lưu ghi chú':'Đã lưu ghi chú nhưng chưa dọn được bản nháp trong bộ nhớ trình duyệt');
+   }
   }catch(error){if(gen===generation.current)setGlobalError(errorText(error))}
   finally{createRef.current=false;if(gen===generation.current)setCreating(false)}
  };
- const closeEditor=()=>{const id=editorId;setEditorId(null);if(id)void store.flush(id)};
  const permanentDelete=useCallback(async(note:Note)=>{
   if(!note.trashedAt||!confirm('Xóa vĩnh viễn ghi chú "'+titleOf(note)+'"? Không thể khôi phục.'))return;
   const gen=generation.current,owner=activeUser.current?.id;
@@ -203,7 +256,7 @@ function App(){
   }catch(error){setGlobalError(error instanceof SyntaxError?'Tệp JSON không đọc được.':error instanceof ApiError&&error.code==='cloudinary_not_configured'?'Bản sao có ảnh nhưng chưa cấu hình Cloudinary. Chưa nhập dữ liệu; hãy cấu hình rồi thử lại.':errorText(error))}
   finally{setBackupBusy(false)}
  };
- const editor=notes.find(n=>n.id===editorId);
+ const editor=draftOpen&&draft?noteForDraft(draft):notes.find(n=>n.id===editorId);
  // User-facing search runs only when its relevant inputs change.
  const searchIndex=useMemo(()=>makeNoteSearch(labels),[labels]);
  const visible=useMemo(()=>visibleNotes(notes,view,deferredQuery,labels,searchIndex,order),[notes,view,deferredQuery,labels,searchIndex,order]);
@@ -230,7 +283,7 @@ function App(){
  const title=typeof view==='object'?activeLabel?.name??'Nhãn':{notes:'Ghi chú của mình',reminders:'Nhắc việc',archive:'Đã lưu trữ',trash:'Thùng rác'}[view];
  const errors=Object.entries(status).filter(([,s])=>s.state==='error'||s.state==='conflict');
  useEffect(()=>{if(typeof view==='object'&&!labels.some(l=>l.id===view.label)&&!loading)setView('notes')},[labels,view,loading]);
- const canReorder=(view==='notes'||typeof view==='object')&&!query&&!loading&&!editorId&&!drawer&&(pinned.length>1||rest.length>1);
+ const canReorder=(view==='notes'||typeof view==='object')&&!query&&!loading&&!editorId&&!draftOpen&&!drawer&&(pinned.length>1||rest.length>1);
  const moveCard=async(sourceId:string,targetId:string)=>{
   if(orderingRef.current||!canReorder)return;
   const next=moveNoteOrder(store.getSnapshot().notes,store.getSnapshot().order,sourceId,targetId);if(!next)return;
@@ -280,7 +333,7 @@ function App(){
   </main>
   <button className="mobile-fab primary-btn" type="button" aria-label="Tạo ghi chú mới" disabled={creating||loading||(loadFailed&&!notes.length)} onClick={()=>void create()}><Icon name="plus" width="26" height="26"/></button>
   {!!notice&&<div role="status" className="toast"><Icon name="check"/>{notice}</div>}
-  {editor&&<NoteEditor key={editor.id} note={editor} labels={labels} status={status[editor.id]} onEdit={(patch,immediate)=>store.edit(editor.id,patch,immediate)} onClose={closeEditor} onRetry={choice=>void store.retry(editor.id,choice)} onAttach={selected=>attachmentAction(editor.id,async()=>noteApi.attach(editor.id,await compressImage(selected)))} onDetach={id=>void attachmentAction(editor.id,()=>noteApi.detach(editor.id,id))} onDelete={()=>void permanentDelete(editor)} attachmentBusy={attachmentBusy===editor.id} onManageLabels={()=>setLabelDialog(true)} operationError={globalError} onClearError={()=>setGlobalError('')}/>}
+  {editor&&<NoteEditor key={editor.id} note={editor} labels={labels} status={draftOpen?undefined:status[editor.id]} onEdit={draftOpen?editDraft:(patch,immediate)=>store.edit(editor.id,patch,immediate)} onClose={closeEditor} onRetry={choice=>void store.retry(editor.id,choice)} onAttach={draftOpen?async()=>{}:selected=>attachmentAction(editor.id,async()=>noteApi.attach(editor.id,await compressImage(selected)))} onDetach={draftOpen?()=>{}:id=>void attachmentAction(editor.id,()=>noteApi.detach(editor.id,id))} onDelete={draftOpen?()=>{}:()=>void permanentDelete(editor)} attachmentBusy={!draftOpen&&attachmentBusy===editor.id} onManageLabels={()=>setLabelDialog(true)} operationError={globalError} onClearError={()=>setGlobalError('')} draftMode={draftOpen?{saving:creating,canSave:hasDraftContent(draft),warning:draftWarning,onSave:()=>void saveDraft(),onDiscard:discardDraft,pendingItem:draft?.pendingItem??'',onPendingItemChange:editPendingItem}:undefined}/> }
   {labelDialog&&<LabelsDialog labels={labels} busy={labelBusy} error={labelError} onClose={()=>{setLabelDialog(false);setLabelError('')}} onCreate={name=>labelAction(async()=>{await noteApi.createLabel(name)})} onRename={(id,name)=>labelAction(async()=>{await noteApi.updateLabel(id,name)})} onDelete={id=>labelAction(async()=>{await noteApi.deleteLabel(id)})}/>}
   {settings&&<Dialog label="Cài đặt" onClose={()=>setSettings(false)} className="settings-dialog"><header className="dialog-header"><h2>Cài đặt</h2><IconButton icon="close" label="Đóng cài đặt" onClick={()=>setSettings(false)}/></header>
    {globalError&&<p className="error-message" role="alert">{globalError}</p>}
